@@ -1,0 +1,12 @@
+_test/node_modules/
+_test/*.log
+
+# render pipeline: downloaded assets and intermediate files (re-creatable)
+render/assets/
+render/out/
+render/_tmp/
+
+# not part of the published site
+_shots/
+_test/
+render/

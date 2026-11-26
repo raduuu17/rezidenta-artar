@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rezidența Arțar, demo 3D</title>
+  <meta name="description" content="Demonstrație: un bloc de locuințe prezentat interactiv în 3D, generat dintr-un singur fișier de date.">
+  <meta name="theme-color" content="#e4e7e3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..800;1,100,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="scena" aria-label="Modelul 3D al clădirii"></canvas>
+  <div id="etichete" aria-hidden="false"></div>
+
+  <header class="bara">
+    <a class="marca" href="#s-intro" aria-label="Înapoi la început">
+      <svg class="marca-semn" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" /><rect x="6" y="5" width="12" height="6" /><path d="M12 11v10" /></svg>
+      <span data-proiect="nume">Rezidența Arțar</span>
+    </a>
+    <nav class="bara-nav">
+      <button class="btn btn-mic btn-contur calitate" id="calitate" type="button">Calitate: auto</button>
+      <a href="#s-disponibilitate" class="bara-link">Disponibilitate</a>
+      <button class="btn btn-mic btn-plin" data-oferta>Cere ofertă</button>
+    </nav>
+  </header>
+
+  <main id="poveste">
+    <!-- (a) intro: cinematic opening over the empty plot -->
+    <section id="s-intro" class="etapa" data-stage="intro">
+      <div class="fixare fixare-jos">
+        <div class="titlu-mare">
+          <h1 class="titlu-anim" data-proiect="nume">Rezidența Arțar</h1>
+          <p class="lead" data-proiect="subtitlu">Șaptesprezece locuințe, cu grădini la parter și două penthouse-uri cu terasă.</p>
+          <dl class="campuri campuri-rand" id="campuri-intro"></dl>
+          <div class="intro-actiuni">
+            <button class="btn btn-plin" type="button" data-sari="s-plan">Sari la apartamente</button>
+            <p class="indiciu"><span data-icon="arrow-down" data-icon-size="18"></span>Derulează ca să vezi cum se construiește</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- (b) construction, stage by stage (stages come from bloc.json "etape") -->
+    <section id="s-constructie" class="etapa etapa-lunga" data-stage="build">
+      <div class="fixare">
+        <article class="cartus cartus-etapa">
+          <h2 id="etapa-nume" class="intra">Organizare de șantier</h2>
+          <p id="etapa-text">Împrejmuire, containere, depozite de materiale și macaraua-turn.</p>
+          <div class="progres" aria-live="polite">
+            <div class="progres-segmente" id="progres-segmente"></div>
+            <div class="progres-rand">
+              <p class="progres-text" id="progres-text">Etapa 1 din 12</p>
+              <button class="link" type="button" data-sari="s-etaje">Sari peste construcție</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- (c) exploded -->
+    <section id="s-etaje" class="etapa" data-stage="explode">
+      <div class="fixare">
+        <article class="cartus">
+          <h2>Alege un etaj</h2>
+          <p>Etajele se desfac ca să vezi cum e împărțit blocul. Atinge un etaj ca să intri în planul lui.</p>
+          <div class="etaje-lista" id="etaje-lista" role="group" aria-label="Etaje"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- (d) floor plan from above -->
+    <section id="s-plan" class="etapa etapa-lunga" data-stage="plan">
+      <div class="fixare">
+        <article class="cartus cartus-plan">
+          <div class="plan-cap">
+            <h2 id="plan-titlu">Etajul 1</h2>
+            <div class="comutator" id="comutator" role="tablist" aria-label="Schimbă etajul"></div>
+          </div>
+          <p id="plan-text">Atinge un apartament ca să-i vezi fișa: preț, suprafețe și planul.</p>
+          <ul class="legenda" id="legenda"></ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- (f) walk-through -->
+    <section id="s-plimbare" class="etapa" data-stage="walk">
+      <div class="fixare">
+        <article class="cartus">
+          <h2>Plimbă-te prin apartament</h2>
+          <p>Intră la nivelul ochilor, cu mobila la locul ei. Pe calculator privești cu mouse-ul și mergi cu W A S D, pe telefon folosești joystick-ul.</p>
+          <button class="btn btn-plin btn-lat" id="btn-plimbare" data-icon="walk">Intră în apartamentul 7</button>
+          <p class="nota" id="plimbare-nota">Poți alege alt apartament din plan sau din tabel.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- (g) availability -->
+    <section id="s-disponibilitate" class="etapa etapa-tabel" data-stage="table">
+      <div class="panou-tabel">
+        <div class="tabel-cap">
+          <h2>Disponibilitate</h2>
+          <p id="tabel-sumar">17 locuințe, 10 disponibile</p>
+        </div>
+        <div class="filtre" id="filtre"></div>
+        <div class="tabel-wrap">
+          <table class="tabel" id="tabel">
+            <thead><tr><th scope="col">Ap.</th><th scope="col">Etaj</th><th scope="col">Tip</th><th scope="col" class="num">Util</th><th scope="col" class="num ascuns-mic">Exterior</th><th scope="col" class="ascuns-mic">Orientare</th><th scope="col" class="num">Preț</th><th scope="col">Stare</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="gol" id="tabel-gol" hidden>Niciun apartament nu se potrivește. <button class="link" id="reset-filtre">Arată toate</button></p>
+        </div>
+        <p class="nota" data-proiect="notaPret"></p>
+      </div>
+    </section>
+
+    <!-- ending frame with the call to action -->
+    <section id="s-final" class="etapa" data-stage="final">
+      <div class="fixare fixare-jos">
+        <div class="titlu-mare titlu-final">
+          <h2 id="final-titlu">Locuința ta, gata în trimestrul IV 2027.</h2>
+          <p class="lead" id="final-text">Alege apartamentul din plan sau din tabel.</p>
+          <div class="intro-actiuni">
+            <a class="btn btn-plin" href="#s-disponibilitate">Vezi disponibilitatea</a>
+            <button class="btn btn-contur" type="button" data-oferta>Cere ofertă</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="subsol">
+      <p><strong>Proiect demonstrativ.</strong> Clădirea, prețurile și firma sunt inventate. Tot ce vezi (volumul, apartamentele, mobila, peisajul și tabelul) e generat din fișierul <code>data/bloc.json</code>; pentru un bloc real se înlocuiesc datele, nu codul. Realizat de Radu Marzavan.</p>
+    </footer>
+  </main>
+
+  <!-- (e) apartment sheet -->
+  <aside class="fisa" id="fisa" aria-labelledby="fisa-titlu" aria-hidden="true" tabindex="-1">
+    <div class="fisa-maner" id="fisa-maner"><span></span></div>
+    <div class="fisa-cap">
+      <div>
+        <h3 id="fisa-titlu">Apartamentul 7</h3>
+        <p class="fisa-sub" id="fisa-sub">2 camere, etajul 1</p>
+      </div>
+      <button class="btn-icon" id="fisa-inchide" aria-label="Închide fișa" data-icon="x"></button>
+    </div>
+    <div class="fisa-corp" id="fisa-corp">
+      <div class="fisa-pret">
+        <span class="stare" id="fisa-stare">Disponibil</span>
+        <p class="pret" id="fisa-pret">83.000 €</p>
+        <p class="pret-m2" id="fisa-pretm2">1.917 € / m² util</p>
+      </div>
+      <section class="fisa-randari" id="fisa-randari" aria-labelledby="randari-titlu" hidden>
+        <h4 id="randari-titlu">Randări <span id="randari-numar"></span></h4>
+        <ul class="randari-lista" id="randari-lista"></ul>
+        <p class="randari-nota">Generate din același fișier de date ca planul și modelul 3D.</p>
+      </section>
+      <dl class="campuri campuri-fisa" id="fisa-campuri"></dl>
+      <figure class="fisa-plan" id="fisa-plan"></figure>
+      <table class="camere" id="fisa-camere"></table>
+      <div class="fisa-actiuni">
+        <button class="btn btn-plin" data-oferta data-icon="mail">Cere ofertă</button>
+        <button class="btn btn-contur" id="fisa-plimbare" data-icon="walk">Plimbă-te prin apartament</button>
+      </div>
+    </div>
+    <div class="fisa-nav">
+      <button class="btn btn-contur btn-mic" id="fisa-prev" data-icon="chevron-left">Anterior</button>
+      <span id="fisa-pozitie">7 din 17</span>
+      <button class="btn btn-contur btn-mic btn-icon-dreapta" id="fisa-next">Următor<span data-icon="chevron-right"></span></button>
+    </div>
+  </aside>
+
+  <!-- offer request -->
+  <dialog class="dialog" id="dialog-oferta" aria-labelledby="oferta-titlu">
+    <form method="dialog" id="form-oferta" novalidate>
+      <div class="dialog-cap">
+        <h3 id="oferta-titlu">Cere ofertă</h3>
+        <button type="button" class="btn-icon" id="oferta-inchide" aria-label="Închide" data-icon="x"></button>
+      </div>
+      <p class="dialog-sub" id="oferta-sub">Pentru apartamentul 7, etajul 1.</p>
+      <label class="camp">Nume<input name="nume" autocomplete="name" required></label>
+      <label class="camp">Telefon<input name="telefon" type="tel" autocomplete="tel" inputmode="tel" required></label>
+      <label class="camp"><span>E-mail <span class="optional">(opțional)</span></span><input name="email" type="email" autocomplete="email"></label>
+      <label class="camp">Mesaj<textarea name="mesaj" rows="3" id="oferta-mesaj"></textarea></label>
+      <label class="bifa"><input type="checkbox" name="acord" required> Sunt de acord să fiu contactat în legătură cu această cerere.</label>
+      <p class="eroare" id="oferta-eroare" role="alert" hidden></p>
+      <button class="btn btn-plin btn-lat" type="submit">Trimite cererea</button>
+      <p class="nota">Demo: formularul nu trimite nimic, doar confirmă pe ecran.</p>
+    </form>
+  </dialog>
+
+  <!-- render viewer -->
+  <dialog class="vizor" id="vizor" aria-labelledby="vizor-titlu">
+    <figure class="vizor-fig">
+      <img id="vizor-img" alt="" width="1600" height="1000" decoding="async">
+      <figcaption>
+        <span id="vizor-titlu"></span>
+        <span class="vizor-pozitie" id="vizor-pozitie"></span>
+      </figcaption>
+    </figure>
+    <button type="button" class="vizor-btn vizor-prev" id="vizor-prev" aria-label="Randarea anterioară" data-icon="chevron-left" data-icon-size="26"></button>
+    <button type="button" class="vizor-btn vizor-next" id="vizor-next" aria-label="Randarea următoare" data-icon="chevron-right" data-icon-size="26"></button>
+    <button type="button" class="vizor-btn vizor-inchide" id="vizor-inchide" aria-label="Închide" data-icon="x" data-icon-size="22"></button>
+  </dialog>
+
+  <!-- walk-through HUD -->
+  <div class="plimbare-hud" id="hud" hidden>
+    <div class="hud-sus">
+      <p class="hud-titlu" id="hud-titlu">Apartamentul 7</p>
+      <button class="btn btn-plin btn-mic" id="hud-iesi" data-icon="door-exit">Ieși</button>
+    </div>
+    <p class="hud-indiciu" id="hud-indiciu"></p>
+    <div class="joystick" id="joystick" aria-hidden="true"><div class="joystick-buton"></div></div>
+    <div class="tinta" aria-hidden="true"></div>
+  </div>
+
+  <div class="toasturi" id="toasturi" aria-live="polite"></div>
+  <div class="incarcare" id="incarcare"><p>Se generează clădirea din date…</p></div>
+  <noscript><p class="fara-js">Demo-ul are nevoie de JavaScript și WebGL.</p></noscript>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

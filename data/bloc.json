@@ -1,0 +1,2368 @@
+{
+  "proiect": {
+    "nume": "Rezidența Arțar",
+    "subtitlu": "Șaptesprezece locuințe, cu grădini la parter și două penthouse-uri cu terasă",
+    "adresa": "Strada Livezii, lot 7 (adresă fictivă)",
+    "dezvoltator": "Dezvoltator demonstrativ",
+    "finalizare": "trimestrul IV 2027",
+    "moneda": "EUR",
+    "notaPret": "Prețuri orientative, fără TVA. Toate datele sunt inventate pentru demonstrație.",
+    "contact": {
+      "telefon": "0700 000 000",
+      "email": "vanzari@example.com"
+    }
+  },
+  "cladire": {
+    "amprenta": [
+      [
+        0,
+        0
+      ],
+      [
+        28,
+        0
+      ],
+      [
+        28,
+        13.6
+      ],
+      [
+        0,
+        13.6
+      ]
+    ],
+    "inaltimeEtaj": 3,
+    "grosimePlaca": 0.25,
+    "grosimePereteExterior": 0.3,
+    "grosimePereteInterior": 0.12,
+    "cotaParter": 0.45,
+    "nord": 0,
+    "fatada": {
+      "culori": {
+        "tencuiala": "#eceae4",
+        "metal": "#2c3034",
+        "lemn": "#b07f52",
+        "soclu": "#8d918f",
+        "sticla": "#9fb4bd",
+        "rame": "#25292c"
+      },
+      "ferestre": {
+        "living": {
+          "latime": 2.6,
+          "parapet": 0.1
+        },
+        "garsoniera": {
+          "latime": 2.4,
+          "parapet": 0.1
+        },
+        "dormitor": {
+          "latime": 1.6,
+          "parapet": 0.55
+        },
+        "bucatarie": {
+          "latime": 1.3,
+          "parapet": 0.95
+        },
+        "baie": {
+          "latime": 0.6,
+          "parapet": 1.5
+        },
+        "dressing": {
+          "latime": 0.9,
+          "parapet": 1.4
+        }
+      },
+      "lamele": [
+        {
+          "etaje": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "de": [
+            12.15,
+            13.6
+          ],
+          "pana": [
+            15.85,
+            13.6
+          ],
+          "pas": 0.24,
+          "adancime": 0.1,
+          "latime": 0.05,
+          "distanta": 0.22,
+          "material": "lemn"
+        },
+        {
+          "etaje": [
+            2
+          ],
+          "de": [
+            20.2,
+            0
+          ],
+          "pana": [
+            27.8,
+            0
+          ],
+          "pas": 0.3,
+          "adancime": 0.12,
+          "latime": 0.05,
+          "distanta": 0.3,
+          "material": "lemn"
+        }
+      ]
+    },
+    "acoperis": {
+      "tip": "verde",
+      "inaltimeAtic": 0.6,
+      "terasa": [
+        5,
+        8.2,
+        6.2,
+        4.6
+      ],
+      "panouriSolare": {
+        "dreptunghi": [
+          16.8,
+          8.4,
+          6.4,
+          4.4
+        ],
+        "randuri": 2,
+        "coloane": 4
+      },
+      "iesireScara": true
+    },
+    "spatiiComune": [
+      {
+        "id": "coridor",
+        "nume": "Hol comun",
+        "tip": "coridor",
+        "dreptunghi": [
+          0,
+          6,
+          28,
+          1.6
+        ]
+      },
+      {
+        "id": "nucleu",
+        "nume": "Scară și lift",
+        "tip": "scara",
+        "dreptunghi": [
+          12,
+          7.6,
+          4,
+          6
+        ],
+        "deschideri": [
+          {
+            "punct": [
+              14,
+              7.6
+            ],
+            "latime": 2.6,
+            "tip": "gol"
+          }
+        ],
+        "scara": [
+          12.2,
+          8.6,
+          2.3,
+          4.8
+        ],
+        "lift": [
+          14.7,
+          11.7,
+          1.1,
+          1.6
+        ]
+      }
+    ],
+    "intrareBloc": {
+      "etaj": 0,
+      "punct": [
+        2,
+        6.8
+      ],
+      "latime": 1.5,
+      "copertina": {
+        "dreptunghi": [
+          -2.2,
+          5.2,
+          4.2,
+          3.2
+        ],
+        "inaltime": 2.85
+      }
+    }
+  },
+  "etaje": [
+    {
+      "nivel": 0,
+      "nume": "Parter",
+      "scurt": "P",
+      "amprenta": [
+        [
+          0,
+          0
+        ],
+        [
+          28,
+          0
+        ],
+        [
+          28,
+          13.6
+        ],
+        [
+          12,
+          13.6
+        ],
+        [
+          12,
+          12.2
+        ],
+        [
+          0,
+          12.2
+        ],
+        [
+          0,
+          7.6
+        ],
+        [
+          2,
+          7.6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          0,
+          6
+        ]
+      ],
+      "stalpi": [
+        [
+          0.2,
+          13.4
+        ],
+        [
+          6,
+          13.4
+        ]
+      ],
+      "spatiiComune": [
+        {
+          "id": "coridor",
+          "nume": "Hol de intrare",
+          "tip": "coridor",
+          "dreptunghi": [
+            2,
+            6,
+            26,
+            1.6
+          ]
+        },
+        {
+          "id": "nucleu",
+          "nume": "Scară și lift",
+          "tip": "scara",
+          "dreptunghi": [
+            12,
+            7.6,
+            4,
+            6
+          ],
+          "deschideri": [
+            {
+              "punct": [
+                14,
+                7.6
+              ],
+              "latime": 2.6,
+              "tip": "gol"
+            }
+          ],
+          "scara": [
+            12.2,
+            8.6,
+            2.3,
+            4.8
+          ],
+          "lift": [
+            14.7,
+            11.7,
+            1.1,
+            1.6
+          ]
+        },
+        {
+          "id": "comercial",
+          "nume": "Spațiu comercial (cafenea)",
+          "tip": "comercial",
+          "dreptunghi": [
+            0,
+            7.6,
+            12,
+            4.6
+          ],
+          "vitrat": true,
+          "deschideri": [
+            {
+              "punct": [
+                3.2,
+                12.2
+              ],
+              "latime": 1.8,
+              "tip": "usa"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nivel": 1,
+      "nume": "Etajul 1",
+      "scurt": "1"
+    },
+    {
+      "nivel": 2,
+      "nume": "Etajul 2",
+      "scurt": "2"
+    },
+    {
+      "nivel": 3,
+      "nume": "Etajul 3 (retras)",
+      "scurt": "3",
+      "material": "metal",
+      "amprenta": [
+        [
+          4,
+          0
+        ],
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          6
+        ],
+        [
+          16,
+          6
+        ],
+        [
+          16,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          24,
+          13.6
+        ],
+        [
+          4,
+          13.6
+        ]
+      ],
+      "spatiiComune": [
+        {
+          "id": "palier",
+          "nume": "Palier",
+          "tip": "coridor",
+          "dreptunghi": [
+            12,
+            6,
+            4,
+            1.6
+          ],
+          "deschideri": [
+            {
+              "punct": [
+                14,
+                6
+              ],
+              "latime": 1.6,
+              "tip": "usa"
+            }
+          ]
+        },
+        {
+          "id": "nucleu",
+          "nume": "Scară și lift",
+          "tip": "scara",
+          "dreptunghi": [
+            12,
+            7.6,
+            4,
+            6
+          ],
+          "deschideri": [
+            {
+              "punct": [
+                14,
+                7.6
+              ],
+              "latime": 2.6,
+              "tip": "gol"
+            }
+          ],
+          "scara": [
+            12.2,
+            8.6,
+            2.3,
+            4.8
+          ],
+          "lift": [
+            14.7,
+            11.7,
+            1.1,
+            1.6
+          ]
+        }
+      ],
+      "terase": [
+        {
+          "nume": "Terasă comună",
+          "dreptunghi": [
+            12,
+            0,
+            4,
+            6
+          ]
+        }
+      ]
+    }
+  ],
+  "planuri": {
+    "S1": {
+      "tip": "2 camere",
+      "numarCamere": 2,
+      "orientare": "Sud-Vest",
+      "suprafataUtila": 43.3,
+      "intrare": [
+        4.6,
+        6
+      ],
+      "camere": [
+        {
+          "id": "zi",
+          "nume": "Cameră de zi",
+          "tip": "living",
+          "dreptunghi": [
+            0,
+            0,
+            4.4,
+            4.2
+          ],
+          "legatura": "hol",
+          "suprafata": 16.7
+        },
+        {
+          "id": "dorm",
+          "nume": "Dormitor",
+          "tip": "dormitor",
+          "dreptunghi": [
+            4.4,
+            0,
+            3.6,
+            4.2
+          ],
+          "legatura": "hol",
+          "suprafata": 13.9
+        },
+        {
+          "id": "buc",
+          "nume": "Bucătărie",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            0,
+            4.2,
+            2.6,
+            1.8
+          ],
+          "legatura": "zi",
+          "deschisa": true,
+          "suprafata": 4
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            2.6,
+            4.2,
+            3.2,
+            1.8
+          ],
+          "suprafata": 5.2
+        },
+        {
+          "id": "baie",
+          "nume": "Baie",
+          "tip": "baie",
+          "dreptunghi": [
+            5.8,
+            4.2,
+            2.2,
+            1.8
+          ],
+          "legatura": "hol",
+          "suprafata": 3.5
+        }
+      ]
+    },
+    "S2": {
+      "tip": "Garsonieră",
+      "numarCamere": 1,
+      "orientare": "Sud",
+      "suprafataUtila": 32.8,
+      "intrare": [
+        11.3,
+        6
+      ],
+      "camere": [
+        {
+          "id": "cam",
+          "nume": "Cameră",
+          "tip": "garsoniera",
+          "dreptunghi": [
+            8,
+            0,
+            6,
+            3.9
+          ],
+          "legatura": "hol",
+          "suprafata": 21.7
+        },
+        {
+          "id": "buc",
+          "nume": "Chicinetă",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            8,
+            3.9,
+            2.4,
+            2.1
+          ],
+          "legatura": "cam",
+          "deschisa": true,
+          "suprafata": 4.5
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            10.4,
+            3.9,
+            1.8,
+            2.1
+          ],
+          "suprafata": 3.3
+        },
+        {
+          "id": "baie",
+          "nume": "Baie",
+          "tip": "baie",
+          "dreptunghi": [
+            12.2,
+            3.9,
+            1.8,
+            2.1
+          ],
+          "legatura": "hol",
+          "suprafata": 3.3
+        }
+      ]
+    },
+    "S3": {
+      "tip": "Garsonieră",
+      "numarCamere": 1,
+      "orientare": "Sud",
+      "suprafataUtila": 32.8,
+      "intrare": [
+        16.7,
+        6
+      ],
+      "camere": [
+        {
+          "id": "cam",
+          "nume": "Cameră",
+          "tip": "garsoniera",
+          "dreptunghi": [
+            14,
+            0,
+            6,
+            3.9
+          ],
+          "legatura": "hol",
+          "suprafata": 21.7
+        },
+        {
+          "id": "buc",
+          "nume": "Chicinetă",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            17.6,
+            3.9,
+            2.4,
+            2.1
+          ],
+          "legatura": "cam",
+          "deschisa": true,
+          "suprafata": 4.5
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            15.8,
+            3.9,
+            1.8,
+            2.1
+          ],
+          "suprafata": 3.3
+        },
+        {
+          "id": "baie",
+          "nume": "Baie",
+          "tip": "baie",
+          "dreptunghi": [
+            14,
+            3.9,
+            1.8,
+            2.1
+          ],
+          "legatura": "hol",
+          "suprafata": 3.3
+        }
+      ]
+    },
+    "S4": {
+      "tip": "2 camere",
+      "numarCamere": 2,
+      "orientare": "Sud-Est",
+      "suprafataUtila": 43.3,
+      "intrare": [
+        23.4,
+        6
+      ],
+      "camere": [
+        {
+          "id": "zi",
+          "nume": "Cameră de zi",
+          "tip": "living",
+          "dreptunghi": [
+            23.6,
+            0,
+            4.4,
+            4.2
+          ],
+          "legatura": "hol",
+          "suprafata": 16.7
+        },
+        {
+          "id": "dorm",
+          "nume": "Dormitor",
+          "tip": "dormitor",
+          "dreptunghi": [
+            20,
+            0,
+            3.6,
+            4.2
+          ],
+          "legatura": "hol",
+          "suprafata": 13.9
+        },
+        {
+          "id": "buc",
+          "nume": "Bucătărie",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            25.4,
+            4.2,
+            2.6,
+            1.8
+          ],
+          "legatura": "zi",
+          "deschisa": true,
+          "suprafata": 4
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            22.2,
+            4.2,
+            3.2,
+            1.8
+          ],
+          "suprafata": 5.2
+        },
+        {
+          "id": "baie",
+          "nume": "Baie",
+          "tip": "baie",
+          "dreptunghi": [
+            20,
+            4.2,
+            2.2,
+            1.8
+          ],
+          "legatura": "hol",
+          "suprafata": 3.5
+        }
+      ]
+    },
+    "S23": {
+      "tip": "3 camere",
+      "numarCamere": 3,
+      "orientare": "Sud",
+      "suprafataUtila": 66,
+      "intrare": [
+        14.2,
+        6
+      ],
+      "camere": [
+        {
+          "id": "buc",
+          "nume": "Bucătărie",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            8,
+            4,
+            3,
+            2
+          ],
+          "legatura": "zi",
+          "deschisa": true,
+          "suprafata": 5.4
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            11,
+            4,
+            6.4,
+            2
+          ],
+          "suprafata": 11.8
+        },
+        {
+          "id": "baie",
+          "nume": "Baie",
+          "tip": "baie",
+          "dreptunghi": [
+            17.4,
+            4,
+            2.6,
+            2
+          ],
+          "legatura": "hol",
+          "suprafata": 4.7
+        },
+        {
+          "id": "zi",
+          "nume": "Cameră de zi",
+          "tip": "living",
+          "dreptunghi": [
+            8,
+            0,
+            5,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 18.5
+        },
+        {
+          "id": "dorm1",
+          "nume": "Dormitor 1",
+          "tip": "dormitor",
+          "dreptunghi": [
+            13,
+            0,
+            3.2,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 11.7
+        },
+        {
+          "id": "dorm2",
+          "nume": "Dormitor 2",
+          "tip": "dormitor",
+          "dreptunghi": [
+            16.2,
+            0,
+            3.8,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 13.9
+        }
+      ]
+    },
+    "N1": {
+      "tip": "3 camere",
+      "numarCamere": 3,
+      "orientare": "Nord-Vest",
+      "suprafataUtila": 65.5,
+      "intrare": [
+        6.2,
+        7.6
+      ],
+      "camere": [
+        {
+          "id": "buc",
+          "nume": "Bucătărie",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            0,
+            7.6,
+            3,
+            2
+          ],
+          "legatura": "zi",
+          "deschisa": true,
+          "suprafata": 5.2
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            3,
+            7.6,
+            6.4,
+            2
+          ],
+          "suprafata": 11.8
+        },
+        {
+          "id": "baie",
+          "nume": "Baie",
+          "tip": "baie",
+          "dreptunghi": [
+            9.4,
+            7.6,
+            2.6,
+            2
+          ],
+          "legatura": "hol",
+          "suprafata": 4.7
+        },
+        {
+          "id": "zi",
+          "nume": "Cameră de zi",
+          "tip": "living",
+          "dreptunghi": [
+            0,
+            9.6,
+            5,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 18.2
+        },
+        {
+          "id": "dorm1",
+          "nume": "Dormitor 1",
+          "tip": "dormitor",
+          "dreptunghi": [
+            5,
+            9.6,
+            3.2,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 11.7
+        },
+        {
+          "id": "dorm2",
+          "nume": "Dormitor 2",
+          "tip": "dormitor",
+          "dreptunghi": [
+            8.2,
+            9.6,
+            3.8,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 13.9
+        }
+      ]
+    },
+    "N2": {
+      "tip": "3 camere",
+      "numarCamere": 3,
+      "orientare": "Nord-Est",
+      "suprafataUtila": 65.5,
+      "intrare": [
+        21.8,
+        7.6
+      ],
+      "camere": [
+        {
+          "id": "buc",
+          "nume": "Bucătărie",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            25,
+            7.6,
+            3,
+            2
+          ],
+          "legatura": "zi",
+          "deschisa": true,
+          "suprafata": 5.2
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            18.6,
+            7.6,
+            6.4,
+            2
+          ],
+          "suprafata": 11.8
+        },
+        {
+          "id": "baie",
+          "nume": "Baie",
+          "tip": "baie",
+          "dreptunghi": [
+            16,
+            7.6,
+            2.6,
+            2
+          ],
+          "legatura": "hol",
+          "suprafata": 4.7
+        },
+        {
+          "id": "zi",
+          "nume": "Cameră de zi",
+          "tip": "living",
+          "dreptunghi": [
+            23,
+            9.6,
+            5,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 18.2
+        },
+        {
+          "id": "dorm1",
+          "nume": "Dormitor 1",
+          "tip": "dormitor",
+          "dreptunghi": [
+            19.8,
+            9.6,
+            3.2,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 11.7
+        },
+        {
+          "id": "dorm2",
+          "nume": "Dormitor 2",
+          "tip": "dormitor",
+          "dreptunghi": [
+            16,
+            9.6,
+            3.8,
+            4
+          ],
+          "legatura": "hol",
+          "suprafata": 13.9
+        }
+      ]
+    },
+    "PH1": {
+      "tip": "Penthouse",
+      "numarCamere": 3,
+      "orientare": "Sud-Vest",
+      "suprafataUtila": 99.1,
+      "intrare": [
+        12,
+        6.8
+      ],
+      "camere": [
+        {
+          "id": "zi",
+          "nume": "Living și dining",
+          "tip": "living",
+          "dreptunghi": [
+            4,
+            0,
+            5.2,
+            6
+          ],
+          "legatura": "hol",
+          "suprafata": 28.9
+        },
+        {
+          "id": "buc",
+          "nume": "Bucătărie",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            9.2,
+            0,
+            2.8,
+            3.6
+          ],
+          "legatura": "zi",
+          "deschisa": true,
+          "suprafata": 8.8
+        },
+        {
+          "id": "baie2",
+          "nume": "Baie de serviciu",
+          "tip": "baie",
+          "dreptunghi": [
+            9.2,
+            3.6,
+            2.8,
+            2.4
+          ],
+          "legatura": "hol",
+          "suprafata": 5.9
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            4,
+            6,
+            8,
+            1.6
+          ],
+          "suprafata": 11.5
+        },
+        {
+          "id": "dorm1",
+          "nume": "Dormitor matrimonial",
+          "tip": "dormitor",
+          "dreptunghi": [
+            4,
+            7.6,
+            4.2,
+            6
+          ],
+          "legatura": "hol",
+          "suprafata": 23.1
+        },
+        {
+          "id": "dress",
+          "nume": "Dressing",
+          "tip": "dressing",
+          "dreptunghi": [
+            8.2,
+            11.2,
+            3.8,
+            2.4
+          ],
+          "legatura": "dorm1",
+          "suprafata": 8.1
+        },
+        {
+          "id": "dorm2",
+          "nume": "Dormitor 2",
+          "tip": "dormitor",
+          "dreptunghi": [
+            8.2,
+            7.6,
+            3.8,
+            3.6
+          ],
+          "legatura": "hol",
+          "suprafata": 12.8
+        }
+      ]
+    },
+    "PH2": {
+      "tip": "Penthouse",
+      "numarCamere": 3,
+      "orientare": "Sud-Est",
+      "suprafataUtila": 99.1,
+      "intrare": [
+        16,
+        6.8
+      ],
+      "camere": [
+        {
+          "id": "zi",
+          "nume": "Living și dining",
+          "tip": "living",
+          "dreptunghi": [
+            18.8,
+            0,
+            5.2,
+            6
+          ],
+          "legatura": "hol",
+          "suprafata": 28.9
+        },
+        {
+          "id": "buc",
+          "nume": "Bucătărie",
+          "tip": "bucatarie",
+          "dreptunghi": [
+            16,
+            0,
+            2.8,
+            3.6
+          ],
+          "legatura": "zi",
+          "deschisa": true,
+          "suprafata": 8.8
+        },
+        {
+          "id": "baie2",
+          "nume": "Baie de serviciu",
+          "tip": "baie",
+          "dreptunghi": [
+            16,
+            3.6,
+            2.8,
+            2.4
+          ],
+          "legatura": "hol",
+          "suprafata": 5.9
+        },
+        {
+          "id": "hol",
+          "nume": "Hol",
+          "tip": "hol",
+          "dreptunghi": [
+            16,
+            6,
+            8,
+            1.6
+          ],
+          "suprafata": 11.5
+        },
+        {
+          "id": "dorm1",
+          "nume": "Dormitor matrimonial",
+          "tip": "dormitor",
+          "dreptunghi": [
+            19.8,
+            7.6,
+            4.2,
+            6
+          ],
+          "legatura": "hol",
+          "suprafata": 23.1
+        },
+        {
+          "id": "dress",
+          "nume": "Dressing",
+          "tip": "dressing",
+          "dreptunghi": [
+            16,
+            11.2,
+            3.8,
+            2.4
+          ],
+          "legatura": "dorm1",
+          "suprafata": 8.1
+        },
+        {
+          "id": "dorm2",
+          "nume": "Dormitor 2",
+          "tip": "dormitor",
+          "dreptunghi": [
+            16,
+            7.6,
+            3.8,
+            3.6
+          ],
+          "legatura": "hol",
+          "suprafata": 12.8
+        }
+      ]
+    }
+  },
+  "apartamente": [
+    {
+      "id": "1",
+      "etaj": 0,
+      "plan": "S1",
+      "pret": 91000,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "gradina",
+        "dreptunghi": [
+          0,
+          -4.6,
+          8,
+          4.6
+        ],
+        "camera": "zi",
+        "suprafata": 36.8
+      }
+    },
+    {
+      "id": "2",
+      "etaj": 0,
+      "plan": "S23",
+      "pret": 133000,
+      "status": "vandut",
+      "balcon": {
+        "tip": "gradina",
+        "dreptunghi": [
+          8,
+          -4.6,
+          12,
+          4.6
+        ],
+        "camera": "zi",
+        "suprafata": 55.2
+      }
+    },
+    {
+      "id": "3",
+      "etaj": 0,
+      "plan": "S4",
+      "pret": 91000,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "gradina",
+        "dreptunghi": [
+          20,
+          -4.6,
+          8,
+          4.6
+        ],
+        "camera": "zi",
+        "suprafata": 36.8
+      }
+    },
+    {
+      "id": "4",
+      "etaj": 0,
+      "plan": "N2",
+      "pret": 117000,
+      "status": "rezervat",
+      "balcon": {
+        "tip": "gradina",
+        "dreptunghi": [
+          28,
+          7.6,
+          4.6,
+          6
+        ],
+        "camera": "zi",
+        "suprafata": 27.6
+      }
+    },
+    {
+      "id": "5",
+      "etaj": 1,
+      "plan": "S1",
+      "pret": 83000,
+      "status": "vandut",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          0.4,
+          -1.5,
+          4,
+          1.5
+        ],
+        "camera": "zi",
+        "parapet": "sticla",
+        "suprafata": 6
+      }
+    },
+    {
+      "id": "6",
+      "etaj": 1,
+      "plan": "S2",
+      "pret": 67500,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          9,
+          -1.5,
+          4,
+          1.5
+        ],
+        "camera": "cam",
+        "parapet": "sticla",
+        "suprafata": 6
+      }
+    },
+    {
+      "id": "7",
+      "etaj": 1,
+      "plan": "S3",
+      "pret": 67500,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          15,
+          -1.5,
+          4,
+          1.5
+        ],
+        "camera": "cam",
+        "parapet": "sticla",
+        "suprafata": 6
+      }
+    },
+    {
+      "id": "8",
+      "etaj": 1,
+      "plan": "S4",
+      "pret": 83000,
+      "status": "rezervat",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          23.6,
+          -1.5,
+          4,
+          1.5
+        ],
+        "camera": "zi",
+        "parapet": "sticla",
+        "suprafata": 6
+      }
+    },
+    {
+      "id": "9",
+      "etaj": 1,
+      "plan": "N2",
+      "pret": 113500,
+      "status": "vandut",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          28,
+          10,
+          1.5,
+          3.2
+        ],
+        "camera": "zi",
+        "parapet": "sticla",
+        "suprafata": 4.8
+      }
+    },
+    {
+      "id": "10",
+      "etaj": 1,
+      "plan": "N1",
+      "pret": 113500,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          -1.5,
+          10,
+          1.5,
+          3.2
+        ],
+        "camera": "zi",
+        "parapet": "sticla",
+        "suprafata": 4.8
+      }
+    },
+    {
+      "id": "11",
+      "etaj": 2,
+      "plan": "S1",
+      "pret": 84500,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          -1.6,
+          0.4,
+          1.6,
+          3.4
+        ],
+        "camera": "zi",
+        "parapet": "metal",
+        "suprafata": 5.4
+      },
+      "randari": [
+        {
+          "src": "img/randari/ap11-zi.jpg",
+          "titlu": "Camera de zi, spre fereastra de sud",
+          "camera": [
+            0.55,
+            3.85,
+            1.45
+          ],
+          "tinta": [
+            3.6,
+            1.2,
+            0.95
+          ],
+          "focala": 22,
+          "usiInchise": true
+        },
+        {
+          "src": "img/randari/ap11-balcon.jpg",
+          "titlu": "Ieșirea pe balcon",
+          "camera": [
+            4.1,
+            3.95,
+            1.5
+          ],
+          "tinta": [
+            0.3,
+            1.7,
+            1.15
+          ],
+          "focala": 22,
+          "usiInchise": true
+        },
+        {
+          "src": "img/randari/ap11-bucatarie.jpg",
+          "titlu": "Bucătăria deschisă spre living",
+          "camera": [
+            2.4,
+            1.0,
+            1.5
+          ],
+          "tinta": [
+            1.3,
+            5.6,
+            1.15
+          ],
+          "focala": 24
+        },
+        {
+          "src": "img/randari/ap11-dormitor.jpg",
+          "titlu": "Dormitorul",
+          "camera": [
+            5.3,
+            3.8,
+            1.5
+          ],
+          "tinta": [
+            7.4,
+            0.9,
+            0.9
+          ],
+          "focala": 22
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "etaj": 2,
+      "plan": "S23",
+      "pret": 128500,
+      "status": "rezervat",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          8.4,
+          -1.7,
+          8.2,
+          1.7
+        ],
+        "camera": "zi",
+        "parapet": "lemn",
+        "suprafata": 13.9
+      }
+    },
+    {
+      "id": "13",
+      "etaj": 2,
+      "plan": "S4",
+      "pret": 84500,
+      "status": "vandut",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          28,
+          0.4,
+          1.6,
+          3.4
+        ],
+        "camera": "zi",
+        "parapet": "metal",
+        "suprafata": 5.4
+      }
+    },
+    {
+      "id": "14",
+      "etaj": 2,
+      "plan": "N2",
+      "pret": 117500,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          23.4,
+          13.6,
+          4.2,
+          1.5
+        ],
+        "camera": "zi",
+        "parapet": "metal",
+        "suprafata": 6.3
+      }
+    },
+    {
+      "id": "15",
+      "etaj": 2,
+      "plan": "N1",
+      "pret": 117500,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "consola",
+        "dreptunghi": [
+          0.4,
+          13.6,
+          4.2,
+          1.5
+        ],
+        "camera": "zi",
+        "parapet": "metal",
+        "suprafata": 6.3
+      }
+    },
+    {
+      "id": "16",
+      "etaj": 3,
+      "plan": "PH1",
+      "pret": 254000,
+      "status": "disponibil",
+      "balcon": {
+        "tip": "terasa",
+        "dreptunghi": [
+          0,
+          0,
+          4,
+          13.6
+        ],
+        "camera": "zi",
+        "suprafata": 54.4
+      },
+      "randari": [
+        {
+          "src": "img/randari/ph16-zi.jpg",
+          "titlu": "Livingul, cu ieșire pe terasă",
+          "camera": [
+            8.9,
+            5.5,
+            1.5
+          ],
+          "tinta": [
+            5.0,
+            0.8,
+            1.0
+          ],
+          "focala": 20
+        },
+        {
+          "src": "img/randari/ph16-bucatarie.jpg",
+          "titlu": "Zona de dining și bucătăria",
+          "camera": [
+            4.7,
+            5.3,
+            1.5
+          ],
+          "tinta": [
+            11.5,
+            1.2,
+            1.0
+          ],
+          "focala": 22,
+          "usiInchise": true
+        },
+        {
+          "src": "img/randari/ph16-terasa.jpg",
+          "titlu": "Spre terasa de 54 m²",
+          "camera": [
+            8.8,
+            4.0,
+            1.5
+          ],
+          "tinta": [
+            2.0,
+            3.2,
+            1.2
+          ],
+          "focala": 22,
+          "usiInchise": true
+        },
+        {
+          "src": "img/randari/ph16-dormitor.jpg",
+          "titlu": "Dormitorul matrimonial",
+          "camera": [
+            7.65,
+            12.95,
+            1.5
+          ],
+          "tinta": [
+            4.9,
+            10.4,
+            0.85
+          ],
+          "focala": 20
+        },
+        {
+          "src": "img/randari/ph16-baie.jpg",
+          "titlu": "Baia",
+          "camera": [
+            10.6,
+            5.8,
+            1.55
+          ],
+          "tinta": [
+            10.6,
+            3.6,
+            0.9
+          ],
+          "focala": 20
+        },
+        {
+          "src": "img/randari/ph16-ansamblu.jpg",
+          "titlu": "Tot apartamentul, văzut de sus",
+          "camera": [
+            14.5,
+            -6.5,
+            13.5
+          ],
+          "tinta": [
+            6.0,
+            6.8,
+            0
+          ],
+          "focala": 30,
+          "tip": "ansamblu",
+          "inclinare": true
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "etaj": 3,
+      "plan": "PH2",
+      "pret": 254000,
+      "status": "rezervat",
+      "balcon": {
+        "tip": "terasa",
+        "dreptunghi": [
+          24,
+          0,
+          4,
+          13.6
+        ],
+        "camera": "zi",
+        "suprafata": 54.4
+      }
+    }
+  ],
+  "amplasament": {
+    "seed": 7,
+    "teren": [
+      -60,
+      -45,
+      150,
+      110
+    ],
+    "gazon": [
+      [
+        -30,
+        -24,
+        82,
+        20
+      ],
+      [
+        -30,
+        -4,
+        26.6,
+        24
+      ],
+      [
+        32.6,
+        -4,
+        19.4,
+        24
+      ]
+    ],
+    "pavaj": [
+      [
+        -3.4,
+        13.6,
+        34.8,
+        2.8
+      ],
+      [
+        -2.6,
+        4.2,
+        2.6,
+        5.4
+      ],
+      [
+        28,
+        13.6,
+        4.6,
+        2.8
+      ]
+    ],
+    "asfalt": [
+      [
+        -3,
+        16.4,
+        34,
+        11
+      ],
+      [
+        -60,
+        27.4,
+        150,
+        7
+      ]
+    ],
+    "trotuare": [
+      [
+        -60,
+        34.4,
+        150,
+        2.6
+      ],
+      [
+        -60,
+        24.8,
+        57,
+        2.6
+      ],
+      [
+        31,
+        24.8,
+        59,
+        2.6
+      ]
+    ],
+    "alei": [
+      {
+        "latime": 1.8,
+        "puncte": [
+          [
+            -3,
+            25
+          ],
+          [
+            -6,
+            20
+          ],
+          [
+            -6.5,
+            13
+          ],
+          [
+            -4.5,
+            8
+          ],
+          [
+            -2.2,
+            6.8
+          ]
+        ]
+      },
+      {
+        "latime": 1.5,
+        "puncte": [
+          [
+            -6.4,
+            12
+          ],
+          [
+            -11,
+            4
+          ],
+          [
+            -12,
+            -6
+          ],
+          [
+            -6,
+            -12.5
+          ],
+          [
+            4,
+            -15
+          ],
+          [
+            16,
+            -14
+          ],
+          [
+            26,
+            -15.5
+          ],
+          [
+            34,
+            -11
+          ],
+          [
+            36,
+            -4
+          ]
+        ]
+      },
+      {
+        "latime": 1.2,
+        "puncte": [
+          [
+            16,
+            -14
+          ],
+          [
+            14,
+            -8.5
+          ],
+          [
+            14,
+            -4.8
+          ]
+        ]
+      }
+    ],
+    "locJoaca": {
+      "dreptunghi": [
+        33,
+        -18,
+        11,
+        8.5
+      ]
+    },
+    "banci": [
+      [
+        -13.4,
+        -2,
+        1.4
+      ],
+      [
+        3,
+        -16.6,
+        0.1
+      ],
+      [
+        22,
+        -16.2,
+        -0.15
+      ],
+      [
+        -7.6,
+        17,
+        1.57
+      ],
+      [
+        36.5,
+        -8.4,
+        3.14
+      ]
+    ],
+    "rasteleBiciclete": [
+      [
+        -5.2,
+        4.2,
+        1.57,
+        6
+      ],
+      [
+        30.2,
+        15.2,
+        0,
+        5
+      ]
+    ],
+    "stalpiIluminat": [
+      [
+        -4.8,
+        22
+      ],
+      [
+        -8,
+        14.5
+      ],
+      [
+        -10.6,
+        2
+      ],
+      [
+        -9.6,
+        -9.5
+      ],
+      [
+        0,
+        -15.6
+      ],
+      [
+        12,
+        -15.4
+      ],
+      [
+        24,
+        -16
+      ],
+      [
+        33.5,
+        -12.6
+      ],
+      [
+        10,
+        24.6
+      ],
+      [
+        22,
+        24.6
+      ]
+    ],
+    "parcare": [
+      {
+        "x": 1.4,
+        "y": 16.4,
+        "locuri": 10,
+        "latimeLoc": 2.5,
+        "adancimeLoc": 5,
+        "ocupate": [
+          0,
+          1,
+          3,
+          4,
+          6,
+          7,
+          9
+        ]
+      }
+    ],
+    "vecini": [
+      {
+        "dreptunghi": [
+          -46,
+          -14,
+          16,
+          30
+        ],
+        "inaltime": 12.5
+      },
+      {
+        "dreptunghi": [
+          56,
+          -20,
+          13,
+          34
+        ],
+        "inaltime": 16
+      },
+      {
+        "dreptunghi": [
+          -8,
+          39,
+          36,
+          13
+        ],
+        "inaltime": 9.5
+      },
+      {
+        "dreptunghi": [
+          36,
+          40,
+          18,
+          14
+        ],
+        "inaltime": 6.5
+      }
+    ],
+    "copaci": [
+      {
+        "x": -16.5,
+        "y": -14.2,
+        "h": 7.5,
+        "tip": "foios"
+      },
+      {
+        "x": -9.8,
+        "y": -19.6,
+        "h": 6.2,
+        "tip": "conifer"
+      },
+      {
+        "x": -2.2,
+        "y": -20.4,
+        "h": 5.4,
+        "tip": "mesteacan"
+      },
+      {
+        "x": 7.4,
+        "y": -19.1,
+        "h": 8.4,
+        "tip": "foios"
+      },
+      {
+        "x": 19.6,
+        "y": -20.8,
+        "h": 5.8,
+        "tip": "columnar"
+      },
+      {
+        "x": 27.2,
+        "y": -19.4,
+        "h": 6.6,
+        "tip": "foios"
+      },
+      {
+        "x": 46.4,
+        "y": -15.2,
+        "h": 7.8,
+        "tip": "conifer"
+      },
+      {
+        "x": 41.2,
+        "y": -4.6,
+        "h": 5.2,
+        "tip": "mesteacan"
+      },
+      {
+        "x": -16.8,
+        "y": 3.6,
+        "h": 6.9,
+        "tip": "foios"
+      },
+      {
+        "x": -19.5,
+        "y": 12.4,
+        "h": 8.8,
+        "tip": "conifer"
+      },
+      {
+        "x": -14.3,
+        "y": 15.8,
+        "h": 4.6,
+        "tip": "mesteacan"
+      },
+      {
+        "x": 39.4,
+        "y": 6.2,
+        "h": 7.1,
+        "tip": "foios"
+      },
+      {
+        "x": 45.1,
+        "y": 13.4,
+        "h": 5.6,
+        "tip": "columnar"
+      },
+      {
+        "x": 36.6,
+        "y": 14.9,
+        "h": 4.4,
+        "tip": "mesteacan"
+      },
+      {
+        "x": -22.4,
+        "y": -5.1,
+        "h": 6.1,
+        "tip": "columnar"
+      },
+      {
+        "x": 12.6,
+        "y": -21.6,
+        "h": 4.9,
+        "tip": "mesteacan"
+      },
+      {
+        "x": -11.6,
+        "y": -8.2,
+        "h": 5.1,
+        "tip": "foios"
+      },
+      {
+        "x": 50.4,
+        "y": 2.2,
+        "h": 6.4,
+        "tip": "foios"
+      },
+      {
+        "x": 33.1,
+        "y": 30.5,
+        "h": 5.2,
+        "tip": "columnar"
+      },
+      {
+        "x": -22,
+        "y": 30.6,
+        "h": 6.1,
+        "tip": "foios"
+      },
+      {
+        "x": 4,
+        "y": 30.6,
+        "h": 5.4,
+        "tip": "foios"
+      },
+      {
+        "x": 20.5,
+        "y": 30.8,
+        "h": 5.9,
+        "tip": "columnar"
+      }
+    ],
+    "arbusti": {
+      "numar": 46,
+      "zone": [
+        [
+          -24,
+          -22,
+          74,
+          14
+        ],
+        [
+          -26,
+          -4,
+          18,
+          22
+        ],
+        [
+          33,
+          -4,
+          16,
+          22
+        ]
+      ],
+      "evita": [
+        [
+          -14,
+          -18,
+          50,
+          6
+        ],
+        [
+          32,
+          -19,
+          13,
+          11
+        ]
+      ]
+    }
+  },
+  "etape": [
+    {
+      "id": "organizare",
+      "nume": "Organizare de șantier",
+      "descriere": "Împrejmuire, containere, depozite de materiale și macaraua-turn.",
+      "arata": [
+        "pamant",
+        "gard",
+        "containere",
+        "materiale",
+        "macara"
+      ]
+    },
+    {
+      "id": "sapatura",
+      "nume": "Trasare și săpătură generală",
+      "descriere": "Se trasează axele clădirii și se sapă groapa de fundație.",
+      "arata": [
+        "groapa",
+        "praf"
+      ]
+    },
+    {
+      "id": "fundatie",
+      "nume": "Beton de egalizare, armare și radier",
+      "descriere": "Strat de egalizare, plase de armătură și turnarea radierului.",
+      "arata": [
+        "egalizare",
+        "armatura",
+        "radier"
+      ],
+      "ascunde": [
+        "praf"
+      ]
+    },
+    {
+      "id": "elevatii",
+      "nume": "Elevații, hidroizolație și umplutură",
+      "descriere": "Pereții de fundație, membrana hidroizolantă, apoi umplutura compactată.",
+      "arata": [
+        "elevatii",
+        "hidroizolatie",
+        "umplutura"
+      ]
+    },
+    {
+      "id": "structura",
+      "nume": "Structura de rezistență",
+      "descriere": "Stâlpi, grinzi și planșee turnate etaj cu etaj, cu nucleul scării și al liftului.",
+      "arata": [
+        "structura"
+      ],
+      "pondere": 2.4
+    },
+    {
+      "id": "zidarie",
+      "nume": "Zidărie și compartimentări",
+      "descriere": "Pereții de închidere și pereții dintre camere.",
+      "arata": [
+        "zidarie"
+      ],
+      "pondere": 1.4
+    },
+    {
+      "id": "acoperis",
+      "nume": "Acoperiș terasă și hidroizolație",
+      "descriere": "Atic, pante și membrana hidroizolantă a terasei.",
+      "arata": [
+        "acoperis"
+      ]
+    },
+    {
+      "id": "tamplarie",
+      "nume": "Tâmplărie",
+      "descriere": "Ferestre, uși de balcon și vitrine; macaraua pleacă.",
+      "arata": [
+        "tamplarie"
+      ],
+      "ascunde": [
+        "macara"
+      ]
+    },
+    {
+      "id": "instalatii",
+      "nume": "Instalații",
+      "descriere": "Coloane, calorifere, apă, canalizare și electrice.",
+      "arata": [
+        "instalatii"
+      ],
+      "pondere": 0.7
+    },
+    {
+      "id": "fatada",
+      "nume": "Termosistem și fațadă",
+      "descriere": "Schelă, termoizolație, tencuială decorativă, lamele de lemn și metal.",
+      "arata": [
+        "fatada"
+      ],
+      "temporar": [
+        "schele"
+      ],
+      "pondere": 1.4
+    },
+    {
+      "id": "finisaje",
+      "nume": "Finisaje interioare",
+      "descriere": "Tencuieli, zugrăveli, pardoseli și mobilier.",
+      "arata": [
+        "finisaje"
+      ],
+      "pondere": 1.2
+    },
+    {
+      "id": "amenajari",
+      "nume": "Amenajări exterioare",
+      "descriere": "Alei, gazon, copaci, loc de joacă, parcare și acoperișul verde.",
+      "arata": [
+        "amenajari",
+        "acoperisVerde"
+      ],
+      "ascunde": [
+        "gard",
+        "containere",
+        "materiale",
+        "pamant"
+      ],
+      "pondere": 1.3
+    }
+  ],
+  "santier": {
+    "zonaLucru": 9,
+    "adancimeSapatura": 2.0,
+    "poarta": {
+      "x": 6,
+      "latime": 7
+    },
+    "macara": {
+      "x": 14,
+      "y": 19.8,
+      "inaltime": 30,
+      "brat": 34,
+      "contraBrat": 11
+    },
+    "containere": [
+      {
+        "x": -4.5,
+        "y": 19.6,
+        "rot": 0
+      },
+      {
+        "x": -4.5,
+        "y": 19.6,
+        "rot": 0,
+        "etaj": 1
+      },
+      {
+        "x": -4.5,
+        "y": 16.9,
+        "rot": 0,
+        "culoare": "#d9dfe6"
+      }
+    ],
+    "materiale": [
+      {
+        "tip": "caramizi",
+        "x": 31.5,
+        "y": 9,
+        "paleti": 6
+      },
+      {
+        "tip": "caramizi",
+        "x": 31.8,
+        "y": -3,
+        "paleti": 4,
+        "rot": 0.3
+      },
+      {
+        "tip": "armatura",
+        "x": 22,
+        "y": 18.8
+      },
+      {
+        "tip": "cofraje",
+        "x": -5.5,
+        "y": 4,
+        "rot": 1.57
+      },
+      {
+        "tip": "nisip",
+        "x": 33.5,
+        "y": 17
+      }
+    ],
+    "schele": {
+      "distanta": 0.35
+    }
+  }
+}
