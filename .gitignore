@@ -10,3 +10,6 @@ render/_tmp/
 _shots/
 _test/
 render/
+
+# raw generated images, not part of the site
+img/editorial/_brut/

@@ -1,0 +1,101 @@
+[
+  {
+    "nume": "hero",
+    "fisier": "img/editorial/hero.jpg",
+    "fisier_m": "img/editorial/hero-m.jpg",
+    "latime": 2400,
+    "inaltime": 1018,
+    "alt": "Rezidența Arțar văzută din stradă, fațadă albă cu etaj retras închis la culoare, sub un cer calm",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "exterior",
+    "fisier": "img/editorial/exterior.jpg",
+    "fisier_m": "img/editorial/exterior-m.jpg",
+    "latime": 1763,
+    "inaltime": 984,
+    "alt": "Blocul Rezidența Arțar, patru etaje, fațadă albă, lamele de lemn și balcoane din sticlă, după ploaie",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "fatada",
+    "fisier": "img/editorial/fatada.jpg",
+    "fisier_m": "img/editorial/fatada-m.jpg",
+    "latime": 1674,
+    "inaltime": 2078,
+    "alt": "Detaliu de fațadă: lamele verticale de stejar, tencuială albă și balcon cu parapet de sticlă",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "curte",
+    "fisier": "img/editorial/curte.jpg",
+    "fisier_m": "img/editorial/curte-m.jpg",
+    "latime": 1763,
+    "inaltime": 984,
+    "alt": "Vedere aeriană a clădirii cu acoperiș verde, panouri solare, curte amenajată și loc de joacă",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "gradina",
+    "fisier": "img/editorial/gradina.jpg",
+    "fisier_m": "img/editorial/gradina-m.jpg",
+    "latime": 1674,
+    "inaltime": 934,
+    "alt": "Grădină privată la parter cu gard viu tuns, gazon, alee de piatră și un arțar tânăr",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "terasa",
+    "fisier": "img/editorial/terasa.jpg",
+    "fisier_m": "img/editorial/terasa-m.jpg",
+    "latime": 2166,
+    "inaltime": 1209,
+    "alt": "Terasa penthouse-ului cu pavaj din travertin, mobilier de exterior, masă cu foc și măslini în jardiniere",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "living",
+    "fisier": "img/editorial/living.jpg",
+    "fisier_m": "img/editorial/living-m.jpg",
+    "latime": 2166,
+    "inaltime": 1453,
+    "alt": "Living luminos de lux cu perete din marmură Calacatta, canapea bouclé și ferestre până la tavan",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "bucatarie",
+    "fisier": "img/editorial/bucatarie.jpg",
+    "fisier_m": "img/editorial/bucatarie-m.jpg",
+    "latime": 2400,
+    "inaltime": 1610,
+    "alt": "Bucătărie deschisă cu mobilier din nuc, insulă din marmură și corpuri de iluminat din alamă",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "dormitor",
+    "fisier": "img/editorial/dormitor.jpg",
+    "fisier_m": "img/editorial/dormitor-m.jpg",
+    "latime": 2166,
+    "inaltime": 1453,
+    "alt": "Dormitor matrimonial cu tăblie tapițată, lenjerie din in, veioze din alabastru și dressing",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "baie",
+    "fisier": "img/editorial/baie.jpg",
+    "fisier_m": "img/editorial/baie-m.jpg",
+    "latime": 1763,
+    "inaltime": 2188,
+    "alt": "Baie din travertin cu cadă de piatră lângă fereastră, duș walk-in și mobilier suspendat din nuc",
+    "sursa": "imagine generata cu Gemini"
+  },
+  {
+    "nume": "lobby",
+    "fisier": "img/editorial/lobby.jpg",
+    "fisier_m": "img/editorial/lobby-m.jpg",
+    "latime": 2057,
+    "inaltime": 1148,
+    "alt": "Hol de intrare dublu înalt cu pardoseală din travertin, panouri din nuc și măslini în jardiniere",
+    "sursa": "imagine generata cu Gemini"
+  }
+]

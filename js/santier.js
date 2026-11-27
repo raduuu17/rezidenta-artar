@@ -42,7 +42,7 @@ export function buildConstruction(model) {
     s.holes.push(new THREE.Path(rect(pit).map(([x, y]) => new THREE.Vector2(x, y)).reverse()));
     return new THREE.ShapeGeometry(s, 48).rotateX(-Math.PI / 2);
   })();
-  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ color: '#dcdfd7', roughness: 1 }));
+  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ color: '#d9d5cd', roughness: 1 }) /* warm stone, matches the page */);
   ground.position.y = -0.02;
   ground.receiveShadow = true;
   out.ground = ground;

@@ -4,12 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rezidența Arțar, demo 3D</title>
-  <meta name="description" content="Demonstrație: un bloc de locuințe prezentat interactiv în 3D, generat dintr-un singur fișier de date.">
-  <meta name="theme-color" content="#e4e7e3">
+  <meta name="description" content="Demonstrație: un bloc de locuințe inventat, prezentat ca site de prezentare cu model 3D generat dintr-un singur fișier de date.">
+  <meta name="theme-color" content="#eceae5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..800;1,100,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,200..800&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..400&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="img/editorial/hero-m.jpg" imagesrcset="img/editorial/hero-m.jpg 1200w, img/editorial/hero.jpg 2400w" imagesizes="(max-width: 759px) 240vw, 100vw" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
+  <!-- phone mode (touch screens or narrow windows; ?telefon=1 forces it, ?telefon=0 turns it off): the 3D model is an
+       in-flow block with buttons instead of a scroll-driven story. Set before the first paint so the layout never jumps. -->
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search).get('telefon');
+      var tel = q === '1' || (q !== '0' && (matchMedia('(pointer: coarse)').matches || innerWidth < 760));
+      if (tel) document.documentElement.classList.add('tel');
+    })();
+  </script>
   <script type="importmap">
   {
     "imports": {
@@ -24,34 +34,112 @@
   <div id="etichete" aria-hidden="false"></div>
 
   <header class="bara">
-    <a class="marca" href="#s-intro" aria-label="Înapoi la început">
+    <a class="marca" href="#s-acasa" aria-label="Rezidența Arțar, înapoi la început">
       <svg class="marca-semn" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" /><rect x="6" y="5" width="12" height="6" /><path d="M12 11v10" /></svg>
       <span data-proiect="nume">Rezidența Arțar</span>
     </a>
-    <nav class="bara-nav">
-      <button class="btn btn-mic btn-contur calitate" id="calitate" type="button">Calitate: auto</button>
-      <a href="#s-disponibilitate" class="bara-link">Disponibilitate</a>
-      <button class="btn btn-mic btn-plin" data-oferta>Cere ofertă</button>
+    <nav class="bara-nav" aria-label="Secțiuni">
+      <a href="#s-arhitectura" class="bara-link">Arhitectură</a>
+      <a href="#s-cartier" class="bara-link">Cartier</a>
+      <a href="#s-locuinte" class="bara-link">Locuințe</a>
+      <a href="#s-constructie" class="bara-link">Construcție</a>
+      <a href="#s-interior" class="bara-link">Interior</a>
     </nav>
+    <div class="bara-actiuni">
+      <a href="#s-etaje" class="btn btn-mic btn-contur btn-alege" id="btn-alege" aria-label="Alege apartamentul în modelul 3D">
+        <svg class="semn-3d" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" /><path d="M4 7.5 12 12l8-4.5M12 12v9" /></svg>
+        <span class="text-lung">Alege apartamentul</span><span class="text-scurt">Apartamente</span>
+      </a>
+      <button class="btn btn-mic btn-plin" type="button" data-oferta>Cere ofertă</button>
+    </div>
   </header>
 
   <main id="poveste">
-    <!-- (a) intro: cinematic opening over the empty plot -->
-    <section id="s-intro" class="etapa" data-stage="intro">
-      <div class="fixare fixare-jos">
-        <div class="titlu-mare">
-          <h1 class="titlu-anim" data-proiect="nume">Rezidența Arțar</h1>
-          <p class="lead" data-proiect="subtitlu">Șaptesprezece locuințe, cu grădini la parter și două penthouse-uri cu terasă.</p>
-          <dl class="campuri campuri-rand" id="campuri-intro"></dl>
-          <div class="intro-actiuni">
-            <button class="btn btn-plin" type="button" data-sari="s-plan">Sari la apartamente</button>
-            <p class="indiciu"><span data-icon="arrow-down" data-icon-size="18"></span>Derulează ca să vezi cum se construiește</p>
-          </div>
+    <!-- 1. hero: a photograph of the building, there in the very first frame (no WebGL needed) -->
+    <section id="s-acasa" class="ed ed-erou" data-stage="ed-pre" aria-labelledby="titlu-erou">
+      <figure class="erou-img">
+        <img data-ed="hero" src="img/editorial/hero-m.jpg" srcset="img/editorial/hero-m.jpg 1200w, img/editorial/hero.jpg 2400w" sizes="(max-width: 759px) 240vw, 100vw"
+          width="2400" height="1018" alt="Rezidența Arțar văzută din stradă" fetchpriority="high" decoding="async" data-rezerva="img/randari/ph16-ansamblu.jpg">
+      </figure>
+      <div class="erou-text">
+        <h1 id="titlu-erou" class="titlu-anim" data-proiect="nume">Rezidența Arțar</h1>
+        <p class="erou-sub" data-proiect="subtitlu">Șaptesprezece locuințe, cu grădini la parter și două penthouse-uri cu terasă.</p>
+      </div>
+      <dl class="erou-date" id="erou-date"></dl>
+    </section>
+
+    <!-- 2. architecture -->
+    <section id="s-arhitectura" class="ed ed-arhitectura" data-stage="ed-pre" aria-labelledby="t-arhitectura">
+      <h2 class="cuvant" id="t-arhitectura">Arhitectură</h2>
+      <div class="arh-grila">
+        <div class="arh-text">
+          <p class="ed-lead">Un volum alb, simplu, pe trei niveluri, și deasupra un etaj retras, îmbrăcat în metal închis la culoare.</p>
+          <p class="ed-p">Fațada e din tencuială albă cu textură fină, întreruptă de lamele verticale din lemn de stejar acolo unde camerele au nevoie de umbră. Balcoanele au parapet din sticlă, ca vederea să rămână liberă.</p>
+          <p class="ed-p">Pe acoperiș sunt grădina verde, panourile fotovoltaice și terasele celor două penthouse-uri. La parter, fiecare apartament are grădina lui, delimitată de gard viu.</p>
         </div>
+        <figure class="ed-fig arh-fatada">
+          <img data-ed="fatada" src="img/editorial/fatada-m.jpg" width="1674" height="2078" alt="Detaliu de fațadă cu lamele de stejar și balcon din sticlă" loading="lazy" decoding="async" data-rezerva="img/randari/ph16-terasa.jpg">
+          <figcaption>Lamele de stejar, tencuială albă, parapet din sticlă.</figcaption>
+        </figure>
+      </div>
+      <figure class="ed-fig ed-lat">
+        <img data-ed="exterior" src="img/editorial/exterior-m.jpg" srcset="img/editorial/exterior-m.jpg 1200w, img/editorial/exterior.jpg 1763w" sizes="(min-width: 900px) 92vw, 100vw"
+          width="1763" height="984" alt="Blocul văzut de pe colțul străzii" loading="lazy" decoding="async" data-rezerva="img/randari/ph16-ansamblu.jpg">
+        <figcaption>Colțul dinspre stradă. Etajul retras lasă loc teraselor.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 3. neighbourhood: generic walking distances -->
+    <section id="s-cartier" class="ed ed-cartier" data-stage="ed-pre" aria-labelledby="t-cartier">
+      <h2 class="cuvant" id="t-cartier">Cartier</h2>
+      <div class="cartier-grila">
+        <div>
+          <p class="ed-lead">O stradă liniștită, cu tei și case vechi, la câteva minute de tot ce folosești zilnic.</p>
+          <p class="ed-p" data-proiect-adresa>Strada Livezii, lot 7.</p>
+          <ul class="distante" id="distante" aria-label="Distanțe pe jos">
+            <li style="--m:3"><span class="dist-nume">Magazin alimentar</span><span class="cota" aria-hidden="true"></span><span class="dist-min">3 min</span></li>
+            <li style="--m:4"><span class="dist-nume">Parc cu lac</span><span class="cota" aria-hidden="true"></span><span class="dist-min">4 min</span></li>
+            <li style="--m:5"><span class="dist-nume">Grădiniță</span><span class="cota" aria-hidden="true"></span><span class="dist-min">5 min</span></li>
+            <li style="--m:7"><span class="dist-nume">Școală generală</span><span class="cota" aria-hidden="true"></span><span class="dist-min">7 min</span></li>
+            <li style="--m:8"><span class="dist-nume">Piață</span><span class="cota" aria-hidden="true"></span><span class="dist-min">8 min</span></li>
+            <li style="--m:9"><span class="dist-nume">Stație de metrou</span><span class="cota" aria-hidden="true"></span><span class="dist-min">9 min</span></li>
+          </ul>
+          <p class="ed-nota">Minute de mers pe jos. Cartierul e imaginar, ca și adresa: distanțele arată cum ar arăta secțiunea pentru un proiect real.</p>
+        </div>
+        <figure class="ed-fig cartier-img">
+          <img data-ed="gradina" src="img/editorial/gradina-m.jpg" width="1674" height="934" alt="Grădină privată la parter, cu gard viu și un arțar tânăr" loading="lazy" decoding="async" data-rezerva="img/randari/ap11-balcon.jpg">
+          <figcaption>Grădinile de la parter, spre curtea interioară.</figcaption>
+        </figure>
       </div>
     </section>
 
-    <!-- (b) construction, stage by stage (stages come from bloc.json "etape") -->
+    <!-- 4. residences in numbers (from data/bloc.json) + lead-in to the construction -->
+    <section id="s-locuinte" class="ed ed-locuinte" data-stage="ed-pre" aria-labelledby="t-locuinte">
+      <h2 class="cuvant" id="t-locuinte">Locuințe</h2>
+      <div class="cifre" id="cifre"></div>
+      <div class="tipuri" id="tipuri" aria-label="Tipuri de apartamente și suprafețe"></div>
+      <div class="ed-trecere">
+        <h2 class="cuvant cuvant-mic">Construcție</h2>
+        <p class="ed-lead">Derulează și blocul se ridică în fața ta, în ordinea reală de pe șantier: de la gardul de împrejmuire la acoperișul verde.</p>
+        <p class="ed-nota" id="nota-3d">Modelul 3D e generat în browser din aceleași date ca planurile și tabelul.</p>
+      </div>
+    </section>
+
+    <!-- 5-6 on phones: one in-flow 3D stage with tabs (the scroll sections below are hidden there; app.js moves
+         their cards into the panels and the canvas into .scena-bloc) -->
+    <section id="s-scena" class="scena-tel" aria-label="Modelul 3D">
+      <div class="scena-file" role="tablist" aria-label="Ce vezi în model">
+        <button type="button" role="tab" id="fila-build" data-mod="build" aria-selected="true" aria-controls="panou-build">Construcție</button>
+        <button type="button" role="tab" id="fila-explode" data-mod="explode" aria-selected="false" aria-controls="panou-explode">Etaje</button>
+        <button type="button" role="tab" id="fila-plan" data-mod="plan" aria-selected="false" aria-controls="panou-plan">Apartament</button>
+      </div>
+      <div class="scena-bloc" id="scena-bloc"></div>
+      <div class="scena-panou" id="panou-build" role="tabpanel" aria-labelledby="fila-build" data-panou="build"></div>
+      <div class="scena-panou" id="panou-explode" role="tabpanel" aria-labelledby="fila-explode" data-panou="explode" hidden></div>
+      <div class="scena-panou" id="panou-plan" role="tabpanel" aria-labelledby="fila-plan" data-panou="plan" hidden></div>
+    </section>
+
+    <!-- 5. construction, stage by stage (3D; stages come from bloc.json "etape") -->
     <section id="s-constructie" class="etapa etapa-lunga" data-stage="build">
       <div class="fixare">
         <article class="cartus cartus-etapa">
@@ -61,14 +149,14 @@
             <div class="progres-segmente" id="progres-segmente"></div>
             <div class="progres-rand">
               <p class="progres-text" id="progres-text">Etapa 1 din 12</p>
-              <button class="link" type="button" data-sari="s-etaje">Sari peste construcție</button>
+              <button class="link" type="button" data-sari="s-etaje">Sari la apartamente</button>
             </div>
           </div>
         </article>
       </div>
     </section>
 
-    <!-- (c) exploded -->
+    <!-- 6. choose the apartment: exploded floors, plan, sheet, table (3D) -->
     <section id="s-etaje" class="etapa" data-stage="explode">
       <div class="fixare">
         <article class="cartus">
@@ -79,7 +167,6 @@
       </div>
     </section>
 
-    <!-- (d) floor plan from above -->
     <section id="s-plan" class="etapa etapa-lunga" data-stage="plan">
       <div class="fixare">
         <article class="cartus cartus-plan">
@@ -93,7 +180,6 @@
       </div>
     </section>
 
-    <!-- (f) walk-through -->
     <section id="s-plimbare" class="etapa" data-stage="walk">
       <div class="fixare">
         <article class="cartus">
@@ -105,7 +191,6 @@
       </div>
     </section>
 
-    <!-- (g) availability -->
     <section id="s-disponibilitate" class="etapa etapa-tabel" data-stage="table">
       <div class="panou-tabel">
         <div class="tabel-cap">
@@ -124,26 +209,55 @@
       </div>
     </section>
 
-    <!-- ending frame with the call to action -->
-    <section id="s-final" class="etapa" data-stage="final">
-      <div class="fixare fixare-jos">
-        <div class="titlu-mare titlu-final">
-          <h2 id="final-titlu">Locuința ta, gata în trimestrul IV 2027.</h2>
-          <p class="lead" id="final-text">Alege apartamentul din plan sau din tabel.</p>
-          <div class="intro-actiuni">
-            <a class="btn btn-plin" href="#s-disponibilitate">Vezi disponibilitatea</a>
-            <button class="btn btn-contur" type="button" data-oferta>Cere ofertă</button>
+    <!-- 7. interior: atmosphere images, then the renders made from a real plan -->
+    <section id="s-interior" class="ed ed-interior" data-stage="ed-post" aria-labelledby="t-interior">
+      <h2 class="cuvant" id="t-interior">Interior</h2>
+      <p class="ed-lead interior-lead">Lumină multă, materiale puține și bune: stejar, piatră, in.</p>
+      <div class="galerie" id="galerie">
+        <figure class="ed-fig g-living"><img data-ed="living" src="img/editorial/living-m.jpg" width="2166" height="1453" alt="Living cu perete din marmură și ferestre până la tavan" loading="lazy" decoding="async" data-rezerva="img/randari/ph16-zi.jpg"><figcaption>Living cu ieșire pe terasă.</figcaption></figure>
+        <figure class="ed-fig g-baie"><img data-ed="baie" src="img/editorial/baie-m.jpg" width="1763" height="2188" alt="Baie din travertin cu cadă de piatră lângă fereastră" loading="lazy" decoding="async" data-rezerva="img/randari/ph16-baie.jpg"><figcaption>Baie din travertin.</figcaption></figure>
+        <figure class="ed-fig g-bucatarie"><img data-ed="bucatarie" src="img/editorial/bucatarie-m.jpg" width="2400" height="1610" alt="Bucătărie deschisă cu mobilier din nuc și insulă din marmură" loading="lazy" decoding="async" data-rezerva="img/randari/ph16-bucatarie.jpg"><figcaption>Bucătărie deschisă spre living.</figcaption></figure>
+        <figure class="ed-fig g-dormitor"><img data-ed="dormitor" src="img/editorial/dormitor-m.jpg" width="2166" height="1453" alt="Dormitor cu tăblie tapițată și lenjerie din in" loading="lazy" decoding="async" data-rezerva="img/randari/ph16-dormitor.jpg"><figcaption>Dormitor matrimonial.</figcaption></figure>
+        <figure class="ed-fig g-lobby"><img data-ed="lobby" src="img/editorial/lobby-m.jpg" width="2057" height="1148" alt="Holul de intrare, dublu înalt, cu pardoseală din travertin" loading="lazy" decoding="async" data-rezerva="img/randari/ph16-ansamblu.jpg"><figcaption>Holul de la intrare.</figcaption></figure>
+      </div>
+      <div class="din-plan">
+        <div class="din-plan-text">
+          <h3>Din planul real</h3>
+          <p class="ed-p">Imaginile de mai sus sunt de atmosferă. Pentru fiecare apartament, fișa arată randări făcute din planul lui exact, cu pereții, ușile și mobila la locul lor.</p>
+          <div class="din-plan-actiuni">
+            <button class="btn btn-contur" type="button" data-ap="16">Penthouse-ul 16</button>
+            <button class="btn btn-contur" type="button" data-ap="11">Apartamentul 11</button>
+            <a class="link" href="#s-plimbare">Sau plimbă-te liber prin orice apartament</a>
           </div>
+        </div>
+        <ul class="din-plan-lista" id="din-plan-lista"></ul>
+      </div>
+    </section>
+
+    <!-- 8. ending -->
+    <section id="s-final" class="ed ed-final" data-stage="ed-post" aria-labelledby="final-titlu">
+      <figure class="final-img">
+        <img data-ed="curte" src="img/editorial/curte-m.jpg" srcset="img/editorial/curte-m.jpg 1200w, img/editorial/curte.jpg 1763w" sizes="(max-width: 759px) 170vw, 100vw" width="1763" height="984"
+          alt="Clădirea văzută de sus, cu acoperișul verde și curtea amenajată" loading="lazy" decoding="async" data-rezerva="img/randari/ph16-ansamblu.jpg">
+      </figure>
+      <div class="final-text">
+        <h2 id="final-titlu">Locuința ta, gata în trimestrul IV 2027.</h2>
+        <p class="ed-lead" id="final-text">Alege apartamentul din plan sau din tabel.</p>
+        <div class="final-actiuni">
+          <button class="btn btn-plin btn-mare" type="button" data-oferta>Cere ofertă</button>
+          <a class="btn btn-contur btn-mare" href="#s-disponibilitate">Vezi disponibilitatea</a>
         </div>
       </div>
     </section>
 
     <footer class="subsol">
-      <p><strong>Proiect demonstrativ.</strong> Clădirea, prețurile și firma sunt inventate. Tot ce vezi (volumul, apartamentele, mobila, peisajul și tabelul) e generat din fișierul <code>data/bloc.json</code>; pentru un bloc real se înlocuiesc datele, nu codul. Realizat de Radu Marzavan.</p>
+      <p><strong>Proiect demonstrativ.</strong> Clădirea, prețurile, adresa și firma sunt inventate. Tot ce vezi în modelul 3D (volumul, apartamentele, mobila, peisajul și tabelul) e generat din fișierul <code>data/bloc.json</code>; pentru un bloc real se înlocuiesc datele, nu codul. Realizat de Radu Marzavan.</p>
+      <p>Imaginile de atmosferă (exterior, interioare, cartier) sunt ilustrații generate pentru un proiect inventat. Randările din fișele apartamentelor sunt făcute din planurile din date.</p>
+      <p class="subsol-calitate"><button class="btn btn-mic btn-contur calitate" id="calitate" type="button">Calitate: auto</button> <span>Calitatea imaginii 3D.</span></p>
     </footer>
   </main>
 
-  <!-- (e) apartment sheet -->
+  <!-- apartment sheet -->
   <aside class="fisa" id="fisa" aria-labelledby="fisa-titlu" aria-hidden="true" tabindex="-1">
     <div class="fisa-maner" id="fisa-maner"><span></span></div>
     <div class="fisa-cap">
@@ -162,7 +276,7 @@
       <section class="fisa-randari" id="fisa-randari" aria-labelledby="randari-titlu" hidden>
         <h4 id="randari-titlu">Randări <span id="randari-numar"></span></h4>
         <ul class="randari-lista" id="randari-lista"></ul>
-        <p class="randari-nota">Generate din același fișier de date ca planul și modelul 3D.</p>
+        <p class="randari-nota">Făcute din planul acestui apartament, din același fișier de date ca modelul 3D.</p>
       </section>
       <dl class="campuri campuri-fisa" id="fisa-campuri"></dl>
       <figure class="fisa-plan" id="fisa-plan"></figure>
@@ -224,8 +338,9 @@
   </div>
 
   <div class="toasturi" id="toasturi" aria-live="polite"></div>
-  <div class="incarcare" id="incarcare"><p>Se generează clădirea din date…</p></div>
-  <noscript><p class="fara-js">Demo-ul are nevoie de JavaScript și WebGL.</p></noscript>
+  <!-- 3D status: shown only over the 3D sections while the model is still being prepared -->
+  <div class="incarcare" id="incarcare" role="status"><p>Se pregătește modelul 3D…</p></div>
+  <noscript><p class="fara-js">Modelul 3D și tabelul au nevoie de JavaScript.</p></noscript>
 
   <script type="module" src="js/app.js"></script>
 </body>

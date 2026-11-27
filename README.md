@@ -1,6 +1,6 @@
 # Rezidența Arțar: demo 3D pentru un bloc de locuințe
 
-Un site static care prezintă un bloc inventat ca experiență 3D în browser: o deschidere cu titlu mare peste terenul gol, apoi construcția pas cu pas la scroll (de la organizarea șantierului și săpătură până la amenajările exterioare), etajele se desfac, un etaj se vede de sus cu apartamentele colorate după stare, fiecare apartament are fișă cu preț și plan 2D, se poate face o plimbare la persoana întâi prin apartament, iar la final e un tabel de disponibilitate cu filtre.
+Un site static de prezentare pentru un bloc inventat, care conține o experiență 3D în browser: o deschidere cu fotografia clădirii, secțiuni despre arhitectură, cartier și locuințe, apoi construcția pas cu pas la scroll (de la organizarea șantierului și săpătură până la amenajările exterioare), etajele se desfac, un etaj se vede de sus cu apartamentele colorate după stare, fiecare apartament are fișă cu preț și plan 2D, se poate face o plimbare la persoana întâi prin apartament, iar la final e un tabel de disponibilitate cu filtre.
 
 **Totul vine dintr-un singur fișier: `data/bloc.json`.** Volumul clădirii, pereții, ferestrele, balcoanele, mobila, peisajul, planurile 2D și tabelul sunt generate din date. Pentru un bloc real se înlocuiesc datele, nu codul.
 
@@ -33,9 +33,14 @@ Nu există pas de build și nici framework. three.js (versiunea fixată 0.169.0)
 | `js/plan2d.js` | Planul 2D al apartamentului, desenat în SVG din aceleași date |
 | `js/walk.js` | Plimbarea la persoana întâi, cu coliziuni |
 | `js/app.js` | Povestea la scroll, fișa apartamentului, formularul, tabelul |
+| `js/editorial.js` | Secțiunile de prezentare: titlul, imaginile din `img/editorial/lista.json` (cu rezervă din `img/randari/`), cifrele și liniile de cotă din date, vizibilitatea canvasului 3D |
+| `img/editorial/` | Imagini de atmosferă (ilustrații generate), listate în `lista.json` |
 | `js/icons.js` | Câteva iconițe Tabler (licență MIT) puse direct în cod |
 | `_test/verifica.mjs` | Test automat cu Playwright care face capturile din `_shots/` |
 | `_test/galerie.mjs` | Capturi ale galeriei de randări din fișă (telefon și desktop) |
+| `_test/sectiuni.mjs` | Capturi ale fiecărei secțiuni (1440×900 și 390×844), consolă curată, nicio cerere eșuată, canvas ascuns în afara 3D, mișcare redusă |
+| `_test/telefon.mjs` | Test pe telefon (emulat, modul telefon): canvasul se mișcă 1:1 cu pagina, scrollul nu schimbă nimic în 3D, construcția pornește singură, etape, etaje, apartamente, tabel, plimbare, capturi `_shots/tel2-*.png` |
+| `_test/tel2-desktop.mjs` | Capturi 1440×900 ale secțiunilor 3D pe calculator și comparația pixel cu pixel între două rulări (`--diff`) |
 | `_test/server.py` | Server static fără cache, pentru teste (`python _test/server.py 8792`) |
 | `img/tex/` | Texturi mici CC0 pentru plimbare (vezi `render/ATRIBUIRI.md`) |
 | `img/randari/` | Randările fotorealiste (mari și `mic/` pentru miniaturi), generate de `render/` |
@@ -250,11 +255,29 @@ Mobila se construiește după tipul din plan: unele piese sunt modele Poly Haven
 
 ## Regia paginii
 
-- **Deschiderea:** camera zboară de sus, de departe, peste terenul gol, unde conturul viitorului bloc e trasat cu alb pe iarbă. Titlul mare apare cuvânt cu cuvânt. Butonul „Sari la apartamente” duce direct la plan.
-- **Construcția:** numele etapei apare mare în card, cu bara de progres împărțită pe etape (lungimea fiecărui segment urmează `pondere`). Macaraua se rotește și ridică alternativ paleți de cărămidă sau bena de beton, schela urcă la fațadă și pleacă la final, iar praful (puține particule) apare doar la săpătură. „Sari peste construcție” duce la etaje.
+Pagina e un site de prezentare care conține demo-ul 3D. O singură pagină, scroll nativ, în ordinea:
+
+1. **Deschiderea:** fotografia clădirii (imagine de atmosferă) cu titlul mare peste cer. E în HTML, deci apare imediat, fără să aștepte datele sau WebGL-ul. Pe telefon fotografia stă deasupra titlului, la o înălțime la care fișierul mare o acoperă fără să fie mărit mult.
+2. **Arhitectură:** text scurt și fotografii (fațada, colțul dinspre stradă).
+3. **Cartier:** minute de mers pe jos până la magazin, parc, grădiniță, școală, piață, metrou. Cartierul e imaginar și pagina o spune.
+4. **Locuințe:** cifrele din `data/bloc.json` (număr de locuințe și câte sunt disponibile, suprafețe de la–la, regim de înălțime, preț de pornire, predare) și câte o linie de cotă pe tip de apartament, la scară cu cel mai mare apartament din tipul respectiv. Secțiunea se termină cu trecerea spre construcție.
+5. **Construcția (3D):** povestea de la scroll, etapă cu etapă, ca înainte. Canvasul 3D apare de sub secțiunea editorială ca o cortină; în afara secțiunilor 3D e ascuns și nu se desenează nimic.
+6. **Alege apartamentul (3D):** etajele desfăcute, planul etajului, fișa, plimbarea și tabelul de disponibilitate, ca înainte.
+7. **Interior:** imagini de atmosferă, apoi „Din planul real”: randările făcute din planul exact al apartamentelor 16 și 11, care deschid fișa apartamentului. Plimbarea liberă rămâne opțiunea secundară.
+8. **Finalul:** fotografia de sus a clădirii, titlul cu termenul de predare și „Cere ofertă” / „Vezi disponibilitatea”.
+
+Pe telefon, pașii 5 și 6 sunt un singur bloc 3D în pagină, cu file în loc de scroll (vezi „Modul telefon”).
+
+În bara de sus, butonul „Alege apartamentul” (pe telefon „Apartamente”) e mereu acolo și duce la etajele desfăcute. Butonul „Calitate” (calitatea imaginii 3D) e în subsol.
+
+**Identitate:** culorile vin din materialele clădirii: tencuiala (fundalul paginii, `#eceae5`), travertinul (linii), metalul închis al etajului retras (text, `#2a2e30`) și stejarul (singurul accent cald, folosit rar). Cuvintele mari de secțiune sunt Archivo la lățimea maximă și grosimea minimă; textul editorial e Newsreader. Singura mișcare fără acțiunea vizitatorului e apariția lentă a fiecărei fotografii (opacitate și scară, pe compozitor) și a titlului; cu `prefers-reduced-motion` nu se mișcă nimic.
+
+**Imagini:** imaginile de atmosferă sunt în `img/editorial/` și listate în `img/editorial/lista.json` (`nume`, `fisier`, `fisier_m` de 1200 px, `latime`, `inaltime`, `alt`, `sursa`). Sunt ilustrații generate pentru un proiect inventat (subsolul o spune). Orice imagine care lipsește din listă sau nu se încarcă e înlocuită automat cu o randare din `img/randari/` (atributul `data-rezerva`). Toate au `width`/`height`, cele de sub deschidere se încarcă leneș, pe telefon se folosesc fișierele de 1200 px (deschiderea și finalul folosesc fișierul mare, pentru că pe un ecran îngust sunt decupate dintr-o imagine lată). Lângă planul și fișa fiecărui apartament rămân randările făcute din planul lui, ca pagina să nu promită un interior diferit de plan.
+
+- **Construcția:** numele etapei apare mare în card, cu bara de progres împărțită pe etape (lungimea fiecărui segment urmează `pondere`). Macaraua se rotește și ridică alternativ paleți de cărămidă sau bena de beton, schela urcă la fațadă și pleacă la final, iar praful (puține particule) apare doar la săpătură. „Sari la apartamente” duce la etaje.
 - **Trecerile:** camera nu sare între scene. Construcția se termină cu clădirea văzută din colțul în care încep etajele desfăcute, iar de acolo se rotește lin spre planul de sus și spre apartament.
-- **Finalul:** un cadru cu titlu mare, numărul de locuințe disponibile, prețul de pornire și două acțiuni: „Vezi disponibilitatea” și „Cere ofertă”. Textele vin din `proiect` și `apartamente`.
-- Lumina e una singură, de zi, constantă pe toată pagina.
+- Modelul 3D se construiește după ce pagina (fotografia de deschidere) s-a încărcat, iar shaderele se compilează cât timp vizitatorul citește primele secțiuni. Dacă ajunge la construcție înainte, vede nota „Se pregătește modelul 3D…”.
+- Lumina e una singură, de zi, constantă pe toată pagina: soarele nu se mișcă, nu e noapte, ferestrele nu se aprind.
 
 ## Plimbarea prin apartament
 
@@ -262,7 +285,7 @@ Interiorul se construiește doar când vizitatorul intră în modul plimbare: pe
 
 ## Calitate și performanță
 
-În bara de sus, butonul „Calitate” arată nivelul curent și îl schimbă la fiecare apăsare: auto, înaltă, medie, scăzută. În modul auto, pagina măsoară timpul pe cadru (mediana a 75 de cadre randate unul după altul) și coboară un nivel dacă mediana trece de 24 ms (sub ~40 de cadre pe secundă). Nu urcă singură.
+În bara de sus, butonul „Calitate” arată nivelul curent și îl schimbă la fiecare apăsare: auto, înaltă, medie, scăzută. Pe calculator, în modul auto, pagina măsoară timpul pe cadru (mediana a 75 de cadre randate unul după altul) și coboară un nivel dacă mediana trece de 24 ms (sub ~40 de cadre pe secundă). Nu urcă singură.
 
 | Nivel | Rezoluție (raport de pixeli) | Umbre | Particule (praf) | Contururi |
 | --- | --- | --- | --- | --- |
@@ -270,19 +293,51 @@ Interiorul se construiește doar când vizitatorul intră în modul plimbare: pe
 | medie (implicit pe telefon) | până la 1,5 | da, hartă 1024 | jumătate | da |
 | scăzută | 1 | nu | fără | nu |
 
-Imaginea se redesenează doar când se schimbă ceva (scroll, animație, interacțiune); când pagina stă, GPU-ul nu lucrează.
+Pe telefon și tabletă (ecran tactil) modul auto e diferit:
+
+- **Rezoluție adaptivă** între 0,75 și 1,5 (pe un iPhone cu ecran de densitate 3, la 1,5 se randează jumătate din pixelii fizici pe fiecare latură). Pagina măsoară intervalul dintre cadre în ferestre de 20 de cadre; dacă mediana trece de 20 ms (sau de 1,2 × intervalul ecranului, de exemplu 33 ms în modul de economisire a bateriei de pe iPhone, unde ecranul merge la 30 de cadre pe secundă), rezoluția coboară imediat cu 0,25. Urcă înapoi cu un pas doar când scena stă (nu în timpul unui scroll) și doar dacă la rezoluția curentă s-a atins frecvența ecranului; o rezoluție la care a fost prea lent nu se reîncearcă un minut. La 0,75 și tot prea lent, intră scara obișnuită de mai sus (fără umbre, praf și contururi).
+- **Umbrele se recalculează când construcția se oprește** (0,2 s fără schimbare), nu la fiecare cadru al ei. În timpul scrollului rămâne harta de umbre de la ultima oprire. Numai nivelul „înaltă” ales de mână păstrează umbrele în timp real.
+- **Fără antialiasing (MSAA)** pe ecranele cu densitate 2 sau mai mare.
+
+Butonul arată pe telefon „Calitate: auto”; textul lui ajutător (`title`) și panoul `?debug=1` spun rezoluția curentă și cum se calculează umbrele.
+
+Imaginea se redesenează doar când se schimbă ceva (scroll, animație, interacțiune); când pagina stă, GPU-ul nu lucrează. Pe ecranele tactile, mișcarea camerei se oprește exact pe țintă când mai are sub un pixel de parcurs, ca randarea să se oprească repede. Dacă scara de calitate trebuie să oprească umbrele (ceea ce schimbă toate shaderele), pe ecranele tactile pasul se face abia când construcția stă de 0,5 s, cu toate shaderele noi compilate dintr-o dată, nu pe rând în timpul scrollului.
+
+### Modul telefon (ecrane tactile și ferestre sub 760 px)
+
+Pe iPhone, Safari derulează pagina pe compozitor, iar JavaScript află poziția scrollului cu întârziere; orice desen 3D legat de scroll rămâne în urmă și tremură, iar un canvas fix se deplasează față de conținut când bara de adresă se strânge. De aceea, pe telefon nimic din 3D nu depinde de poziția scrollului:
+
+- Pagina se derulează nativ, ca orice site. Nu există ascultători `scroll`, nu există scroll-snap și nimic nu preia scrollul.
+- Canvasul stă în pagină, într-un singur bloc 3D (`#s-scena`, cam 68% din `100svh`, toată lățimea). Înălțimea blocului se fixează în pixeli o dată și din nou doar când se schimbă lățimea (rotire), deci bara de adresă nu-l redimensionează niciodată. Blocul se derulează împreună cu pagina, ca o imagine.
+- Deasupra blocului sunt filele Construcție, Etaje, Apartament; sub el, comenzile filei: cipurile etapelor (atingi o etapă și se joacă până la capăt; înapoi, întâi se derulează repede la începutul ei), „Reia construcția”, butoanele etajelor, comutatorul de etaj, legenda și „Intră în apartamentul …”. Sunt aceleași elemente ca în secțiunile de pe calculator, mutate de `app.js` în panourile de sub bloc.
+- Construcția se joacă singură, în funcție de timp (circa 7 s, cu accelerare și frânare lină), prima dată când blocul e cu cel puțin 40% pe ecran. Trecerile camerei între file sunt animații cu durată fixă (0,75 s), etajele se desfac și se ridică în 0,8 s.
+- O tragere orizontală pe model îl rotește, două degete fac zoom; tragerea verticală derulează pagina (`touch-action: pan-y` pe canvas).
+- Etichetele 3D (`#etichete`) sunt în interiorul blocului și tăiate la marginile lui; o etichetă care ar ieși din bloc nu se arată.
+- Tabelul de disponibilitate urmează sub bloc, ca secțiune obișnuită. Atingerea unui rând deschide fișa, iar pagina aduce blocul sub bara de sus, cu apartamentul încadrat în partea pe care fișa o lasă liberă.
+- Se desenează doar cât blocul e pe ecran (`IntersectionObserver`) și doar când se mișcă ceva; după 2,5 s fără nicio schimbare bucla de cadre se oprește de tot și repornește la prima schimbare. Când blocul revine pe ecran, canvasul arată ultima imagine fără să redeseneze.
+- Plimbarea: canvasul iese din bloc și acoperă ecranul cât durează plimbarea, apoi se întoarce în bloc, la aceeași mărime.
+- Secțiunile editoriale de dinainte și de după rămân la fel; singura diferență de text e fraza de dinaintea blocului, care pe calculator spune „Derulează”.
+- Modul se hotărăște înainte de prima afișare, de un mic script din `index.html` (clasa `tel` pe `<html>`). Pe calculator (mouse, fereastră de cel puțin 760 px) pagina rămâne povestea la scroll de mai sus, neschimbată.
+- Toate variantele de shader (element tăiat / netăiat, cu umbre) se compilează în spatele ecranului de încărcare, fără decupare după câmpul vizual, ca nicio compilare să nu cadă în mijlocul unei animații.
+
+### Parametri în adresă
+
+- `?debug=1` afișează un mic panou de măsurare (cadre pe secundă, randări pe secundă, timp pe cadru, raport de pixeli, mărimea bufferului, nivel de calitate, umbre, draw calls, triunghiuri, evenimente `resize` tratate și ignorate, `svh`/`lvh`, iar în modul telefon fila curentă, dacă blocul e pe ecran și dacă bucla de cadre merge). Fără parametru panoul nu există deloc în pagină.
+- `?telefon=1` pornește modul telefon și pe calculator (pentru testare); `?telefon=0` îl oprește pe un ecran tactil (povestea la scroll de pe calculator).
 
 ## Detalii tehnice
 
 - three.js 0.169.0 prin import map, fără build. Geometria fiecărui etaj e unită într-un mesh pe strat de construcție (planșeu, structură, zidărie, fațadă, tâmplărie, instalații, finisaje), deci câteva apeluri de desenare pe etaj; copacii, arbuștii, mașinile și stâlpii de iluminat sunt instanțiate.
 - Apariția elementelor folosește două planuri de tăiere în spațiul lumii pentru fiecare material (unul orizontal care urcă, unul vertical care mătură) și un shader mic care colorează plin fețele tăiate. Nicio geometrie nu e turtită la înălțime zero (vezi „Defectul alb”).
-- Progresul afișat urmează scrollul cu amortizare în bucla de randare: totul e continuu, merge și înapoi, iar la scroll rapid ajunge din urmă lin. Camera are o netezire în doi pași (pornește și oprește lin). Scrollul rămâne cel nativ.
+- Progresul afișat urmează scrollul cu amortizare în bucla de randare: totul e continuu, merge și înapoi, iar la scroll rapid ajunge din urmă lin. Camera are o netezire în doi pași (pornește și oprește lin). Scrollul rămâne cel nativ. Pe ecranele tactile amortizarea e mult mai scurtă (vezi „Scrollul pe telefon”).
+- Pe ecranele tactile, materialele pe care nu le taie nimic (elementele complet construite) se desenează fără planuri de tăiere, deci fără `discard` în shader; pe GPU-urile de telefon (randare pe plăci) asta păstrează testul de adâncime timpuriu. Pe calculator rămân shaderele de dinainte (imagine identică pixel cu pixel).
 - „Ocluzia ambientală” e coaptă în culorile vârfurilor (colțurile de la podea sunt mai întunecate). O singură lumină cu umbre moi, harta de umbre se recalculează doar când se mișcă ceva. Rezoluția e limitată de scara de calitate, fără post-procesare.
-- `prefers-reduced-motion`: fără zborul de deschidere și fără animația titlului; fiecare etapă de construcție apare direct, completă, iar camera sare fără tranziții.
-- Butonul „Sari la apartamente” din deschidere și „Sari peste construcție” din cardul etapei duc direct la plan, fără să deruleze construcția în viteză.
+- `prefers-reduced-motion`: fără animația titlului și a fotografiilor; fiecare etapă de construcție apare direct, completă, iar camera sare fără tranziții.
+- Butonul „Alege apartamentul” din bara de sus și „Sari la apartamente” din cardul etapei duc direct la etaje, fără să deruleze construcția în viteză.
 - Formularul „Cere ofertă” nu are backend: validează și confirmă pe ecran, nimic nu pleacă din browser.
 - Pe telefon, vederea de sus a etajului e rotită ca blocul să stea „în picioare” pe ecranul vertical, iar fișa apartamentului e un sertar care se trage în sus (jumătate sau tot ecranul) și se închide trăgând în jos.
 - Test automat: din `_test/` rulează `npm install` (Playwright, cu `PLAYWRIGHT_BROWSERS_PATH` pus pe un disc cu loc), pornește serverul (`python _test/server.py 8792`), apoi `node verifica.mjs http://127.0.0.1:8792/` (sau cu `desktop` / `phone` ca al doilea argument). Capturile ajung în `_shots/` cu prefixele `desktop-` (1440×900) și `phone-` (390×844). În browserul fără placă video (SwiftShader) un cadru durează cam o secundă, de aceea testul așteaptă mult între pași; pe un dispozitiv real animațiile durează sub o secundă.
+- Test pe telefon: `node _test/telefon.mjs http://127.0.0.1:8792/` emulează un iPhone (390×844, densitate 3, atingere, indicator „coarse”) cu procesorul încetinit de 4 ori, pe placa video reală dacă există (`--swiftshader` pentru randare pe procesor). Verifică: modul telefon e pornit și niciun script al paginii nu ascultă `scroll`; poziția canvasului în pagină rămâne aceeași la fiecare cadru al unor gesturi tactile cu inerție (se mișcă 1:1 cu pagina); un scroll fără interacțiune nu schimbă matricea camerei și nu produce nicio randare; bara de adresă simulată nu redimensionează nimic; construcția nu pornește înainte să fie văzută, apoi se joacă singură în 6-8 s; cipurile etapelor, „Reia construcția”, filele, butoanele etajelor, comutatorul, etichetele apartamentelor și rândurile tabelului; durata mișcărilor de cameră (400-900 ms); etichetele rămân în interiorul blocului; fără depășire orizontală a paginii; plimbarea pe ecran tactil (canvas pe tot ecranul, joystick, întoarcere în bloc); bucla se oprește când nu se mișcă nimic; panoul `?debug=1`; raport de pixeli cel mult 1,5, fără MSAA; consolă curată. Face capturile `_shots/tel2-*.png` și scrie cifrele în `_test/telefon-<eticheta>.json`. Emularea nu poate arăta compozitorul din Safari, inerția reală, GPU-ul unui telefon sau încălzirea; pentru asta e panoul `?debug=1` pe telefonul real.
 
 ## Defectul alb (rezolvat)
 

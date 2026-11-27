@@ -2,10 +2,11 @@
 // Everything shown is read from data/bloc.json (see README.md).
 import * as THREE from 'three';
 import { normalize, STATUS, polyBounds } from './layout.js';
-import { Viewer } from './scene.js';
+import { Viewer, easeSine, easeInOut } from './scene.js';
 import { Walk } from './walk.js';
 import { planSVG, fmtArea } from './plan2d.js';
 import { icon, hydrateIcons } from './icons.js';
+import { initEditorial, fillEditorial, sees3D } from './editorial.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -15,10 +16,21 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const money = new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 });
 const isPhone = () => innerWidth < 760;
+const params = new URLSearchParams(location.search);
+const DEBUG = params.get('debug') === '1'; // ?debug=1: small performance overlay (fps, resolution, draw calls ...)
+// Phone mode (touch screens or windows under 760 px; ?telefon=1 forces it, ?telefon=0 turns it off; decided by the
+// inline script in index.html before the first paint). Nothing 3D is tied to the scroll there: the canvas is an
+// in-flow block, tabs / chips / floor buttons start timed animations, the page scrolls natively like any page.
+const TEL = document.documentElement.classList.contains('tel');
+const BUILD_SECONDS = 7; // phone: the whole construction plays in about 7 s, the first time the stage comes into view
+const STAGE_FRACTION = 0.68; // phone: stage height as a share of 100svh (fixed in px once)
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 async function boot() {
+  // phone mode: canvas and labels move into the in-flow stage before WebGL starts (no layout change afterwards)
+  if (TEL) $('#scena-bloc').append($('#scena'), $('#etichete'));
   hydrateIcons();
+  initEditorial(); // hero photograph and title first: nothing here waits for data or WebGL
   let raw;
   try {
     const res = await fetch('data/bloc.json', { cache: 'no-cache' });
@@ -29,9 +41,16 @@ async function boot() {
     return;
   }
   const model = normalize(raw);
+  fillEditorial(model);
+  // building the 3D model blocks the main thread for a moment: do it after the page (hero image) has loaded,
+  // unless the visitor arrived directly in a 3D section
+  if (!sees3D() && !/^#s-(constructie|etaje|plan|plimbare|disponibilitate)/.test(location.hash)) {
+    await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
+    await new Promise((r) => setTimeout(r, 120));
+  }
   let viewer;
   try {
-    viewer = new Viewer($('#scena'), model, { reducedMotion: reduced, mobile: coarse || innerWidth < 760 });
+    viewer = new Viewer($('#scena'), model, { reducedMotion: reduced, mobile: coarse || innerWidth < 760, touch: coarse, timed: TEL });
   } catch (err) {
     console.error(err);
     fail('Browserul nu a putut porni WebGL, deci modelul 3D nu se poate afișa. Încearcă alt browser.');
@@ -57,6 +76,16 @@ class App {
     this.sheetOpen = false;
     this.filters = { rooms: 'toate', floor: 'toate', status: 'toate' };
     this.snap = 0.52; // phone drawer: visible fraction of the viewport
+    // Touch devices (iOS Safari above all): the address bar hides and shows while scrolling, which changes
+    // innerHeight and fires "resize". The story math uses a stable viewport height instead (100svh, the same unit
+    // as the sticky panels), section offsets are cached, and height-only resizes are ignored.
+    this.touch = coarse;
+    this.vp = { w: innerWidth, h: innerHeight, storyH: innerHeight, svh: innerHeight, lvh: innerHeight };
+    this.secs = null;
+    this.resizeStats = { handled: 0, ignored: 0 };
+    this.lastScrollT = 0;
+    this.lastY = null;
+    this.labelSize = new WeakMap();
   }
   apt(id) { return this.m.apartments.find((a) => a.id === id); }
   floorName(level) { return this.m.floors.find((f) => f.level === level)?.name ?? `Etajul ${level}`; }
@@ -76,28 +105,157 @@ class App {
     this.bindCanvas();
     $('#btn-plimbare').addEventListener('click', () => this.enterWalk());
     $('#fisa-plimbare').addEventListener('click', () => this.enterWalk(this.selApt));
-    addEventListener('resize', () => this.onResize());
-    addEventListener('scroll', () => this.queue(), { passive: true });
+    addEventListener('resize', () => this.onResizeEvent());
+    if (TEL) this.initTel();
+    else {
+      addEventListener('scroll', () => { this.lastScrollT = performance.now(); if (!this.touch) this.queue(); }, { passive: true });
+      // touch: no separate rAF for the scroll; the render loop reads scrollY at the start of each frame (one frame, no lag)
+      if (this.touch) this.v.beforeUpdate = () => this.pollScroll();
+      // section offsets are cached; anything that changes a section's size (table filters, fonts) drops the cache
+      const ro = new ResizeObserver(() => { this.secs = null; this.scrollStale = true; });
+      $$('[data-stage]').forEach((s) => ro.observe(s));
+    }
+    document.fonts?.ready.then(() => { this.labelSize = new WeakMap(); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.sheetOpen && !this.walk.active && !$('#dialog-oferta').open && !$('#vizor').open) this.closeSheet(); });
     this.v.onFrame = () => { this.placeLabels(); this.updateStageUI(); };
+    if (!TEL) {
+      // the canvas is hidden and not drawn while only editorial sections are on screen
+      this.v.paused = !sees3D();
+      addEventListener('vede3d', (e) => { this.v.paused = !e.detail; if (e.detail) { this.v.dirty = true; this.queue(); } });
+    }
     this.bindStory();
-    this.onResize();
+    this.realResize();
+    this.resizeStats.handled = 0;
     this.selectFloor(this.selFloor, { silent: true });
-    this.readScroll();
+    if (TEL) {
+      // the model waits at the start of the construction until the stage comes into view
+      this.v.setState({ build: 0, snapBuild: true });
+      this.telHash();
+    } else this.readScroll();
     this.apply(true);
     this.v.snapCamera();
-    // compile every shader variant behind the loading screen, then start the opening shot
+    if (DEBUG) this.debugOverlay();
+    // compile every shader variant while the visitor reads the first sections, then start drawing
     this.v.warmUp().finally(() => {
-      if (this.stage === 'intro' && scrollY < 40) this.v.flyIn();
       this.v.start();
-      requestAnimationFrame(() => requestAnimationFrame(() => { $('#incarcare').classList.add('gata'); document.body.classList.add('pornit'); }));
+      this.ready = true;
+      if (TEL) this.maybeAutoplay();
+      requestAnimationFrame(() => requestAnimationFrame(() => { $('#incarcare').classList.add('gata'); document.body.classList.add('model-gata'); }));
     });
+  }
+
+  /* ---------------------------------------------------------- phone mode: the in-flow 3D stage */
+  initTel() {
+    this.stage = 'build';
+    this.played = false;
+    document.body.dataset.etapa = 'build';
+    // the cards of the hidden scroll sections become the panels under the stage (same elements, same ids)
+    $('#panou-build').append($('#s-constructie .cartus-etapa'));
+    $('#panou-explode').append($('#s-etaje .cartus'));
+    const plan = $('#s-plan .cartus-plan');
+    plan.append($('#btn-plimbare'), $('#plimbare-nota'));
+    $('#panou-plan').append(plan);
+    // construction: replay + one chip per stage
+    const rand = $('#panou-build .progres-rand');
+    rand.insertAdjacentHTML('beforeend', `<button type="button" class="btn-reia" id="btn-reia">${icon('reload', 16)}Reia construcția</button>`);
+    $('#btn-reia').addEventListener('click', () => this.playAll());
+    const chips = document.createElement('div');
+    chips.className = 'etape-cipuri';
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', 'Etapele construcției');
+    chips.innerHTML = this.stages.map((s, i) => `<button type="button" class="cip" data-etapa="${i}">${i + 1}. ${esc(s.nume)}</button>`).join('');
+    $('#panou-build .cartus-etapa').append(chips);
+    this.chipEls = $$('.cip', chips);
+    this.chipEls.forEach((b) => b.addEventListener('click', () => this.playStage(+b.dataset.etapa)));
+    $$('.scena-file [data-mod]').forEach((b) => b.addEventListener('click', () => this.setMode(b.dataset.mod)));
+    // the copy before the stage no longer says "scroll"
+    const lead = $('#s-locuinte .ed-trecere .ed-lead');
+    if (lead) lead.textContent = 'Mai jos, blocul se ridică în fața ta, în ordinea reală de pe șantier: de la gardul de împrejmuire la acoperișul verde.';
+    // draw only while the stage is on screen; the construction plays by itself the first time it is really seen
+    const bloc = $('#scena-bloc');
+    this.stageOn = false; this.stageSeen = false;
+    new IntersectionObserver(([e]) => {
+      this.stageOn = e.isIntersecting;
+      this.v.paused = !this.stageOn && !this.walk.active;
+      // back on screen: the canvas still shows its last picture; draw only if something changed meanwhile
+      if (this.stageOn && this.v.dirty) this.v.wake();
+    }).observe(bloc);
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { this.stageSeen = true; this.maybeAutoplay(); }
+    }, { threshold: 0.4 }).observe(bloc);
+    this.v.paused = true;
+  }
+  /** opened with #s-etaje, #s-plan ... in the address: the matching tab, then the stage */
+  telHash() {
+    const mod = this.telModeFor(location.hash);
+    if (!mod) return;
+    this.setMode(mod, { silent: true });
+    requestAnimationFrame(() => this.showStage('instant'));
+  }
+  telModeFor(hash) {
+    return { '#s-constructie': 'build', '#s-etaje': 'explode', '#s-plan': 'plan', '#s-plimbare': 'plan' }[hash] ?? null;
+  }
+  /** scrolls the page so the stage sits under the top bar (tabs first, or the canvas itself) */
+  showStage(behavior = reduced ? 'instant' : 'smooth', what = 'tabs') {
+    const el = what === 'canvas' ? $('#scena-bloc') : $('#s-scena');
+    const y = Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - $('.bara').offsetHeight));
+    if (Math.abs(y - scrollY) > 2) scrollTo({ top: y, behavior });
+  }
+  setMode(mod, { silent = false } = {}) {
+    if (mod === this.stage) return;
+    this.stage = mod;
+    document.body.dataset.etapa = mod;
+    $$('.scena-file [data-mod]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mod === mod)));
+    $$('.scena-panou').forEach((p) => { p.hidden = p.dataset.panou !== mod; });
+    if (mod !== 'build') this.played = true; // left the construction before it played: no surprise replay later
+    if (this.sheetOpen && mod !== 'plan') this.closeSheet(true);
+    this.v.resetOrbit();
+    if (!silent) this.apply();
+  }
+  maybeAutoplay() {
+    if (!TEL || this.played || !this.ready || !this.stageSeen || this.stage !== 'build') return;
+    this.played = true;
+    this.playAll();
+  }
+  /** the whole construction, time-based, eased */
+  playAll() {
+    this.played = true;
+    if (this.stage !== 'build') this.setMode('build');
+    this.v.setState({ build: 0, snapBuild: true });
+    this.v.playBuild([{ to: 1, sec: BUILD_SECONDS, ease: easeSine }]);
+  }
+  /** chip: play stage i to its end (going back: first rewind quickly to its start) */
+  playStage(i) {
+    const s = this.stages[i], v = this.v;
+    this.played = true;
+    const cur = v.build.cur;
+    const crossed = (a, b) => this.stages.filter((x) => x.b > Math.min(a, b) + 1e-6 && x.a < Math.max(a, b) - 1e-6).length;
+    if (cur >= s.b - 1e-4) {
+      // already past this stage: rewind to its start, then play it
+      v.playBuild([{ to: s.a, sec: Math.min(1.2, 0.35 + 0.12 * crossed(cur, s.a)), ease: easeInOut }, { to: s.b, sec: 1.3, ease: easeInOut }]);
+    } else {
+      v.playBuild([{ to: s.b, sec: Math.min(2.4, 0.9 + 0.22 * Math.max(0, crossed(cur, s.b) - 1)), ease: easeInOut }]);
+    }
+  }
+  /** phone: the stage's height in px, from 100svh, fixed (the address bar never changes it) */
+  telStageSize() {
+    const { svh, lvh } = this.measureVh();
+    this.vp.svh = svh; this.vp.lvh = lvh; this.vp.storyH = svh;
+    const bloc = $('#scena-bloc');
+    const h = Math.round(clamp(svh * STAGE_FRACTION, 300, 680));
+    bloc.style.height = `${h}px`;
+    return { w: bloc.clientWidth || innerWidth, h };
+  }
+  /** phone walk-through: the canvas covers the screen while it lasts, then goes back into the stage */
+  telWalkSize(on) {
+    if (on) { const { lvh } = this.measureVh(); this.v.canvas.style.height = `${lvh}px`; this.v.resize(innerWidth, lvh); this.v.paused = false; }
+    else { this.v.canvas.style.height = ''; const s = this.telStageSize(); this.v.resize(s.w, s.h); this.v.paused = !this.stageOn; }
   }
 
   /* ---------------------------------------------------------- content */
   fillTexts() {
     const p = this.m.project;
-    $$('[data-proiect]').forEach((el) => { const v = p[el.dataset.proiect]; if (v) el.textContent = v; });
+    $$('[data-proiect]').forEach((el) => { const v = p[el.dataset.proiect]; if (v && !el.dataset.gata) el.textContent = v; });
     document.title = `${p.nume}, demo 3D`;
     const apts = this.m.apartments;
     const avail = apts.filter((a) => a.status === 'disponibil');
@@ -110,11 +268,9 @@ class App {
       ['Finalizare', p.finalizare ?? '—'],
       ['Prețuri de la', Number.isFinite(minPrice) ? money.format(minPrice) : '—'],
     ];
-    $('#campuri-intro').innerHTML = fields.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-    // big title: every word slides up from its own mask, staggered (CSS, once, on load)
-    const t = $('.titlu-anim');
-    t.setAttribute('aria-label', t.textContent);
-    t.innerHTML = t.textContent.trim().split(/\s+/).map((w, i) => `<span class="cuv" aria-hidden="true"><span style="--d:${180 + i * 110}ms">${esc(w)}</span></span>`).join(' ');
+    const ci = $('#campuri-intro');
+    if (ci) ci.innerHTML = fields.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    // (the hero title reveal lives in editorial.js: it must not wait for the 3D model)
     $('#final-titlu').textContent = p.finalizare ? `Locuința ta, gata în ${p.finalizare}.` : 'Locuința ta te așteaptă.';
     $('#final-text').textContent = `${avail.length} ${avail.length === 1 ? 'locuință disponibilă' : 'locuințe disponibile'}${Number.isFinite(minPrice) ? `, de la ${money.format(minPrice)}` : ''}. Alege din plan sau din tabel.`;
   }
@@ -134,9 +290,10 @@ class App {
     this.stages.forEach((s, i) => {
       const f = clamp((u - s.a) / (s.b - s.a), 0, 1).toFixed(3);
       const el = segs[i];
-      if (el && el.dataset.p !== f) { el.style.setProperty('--p', f); el.dataset.p = f; }
+      if (el && el.p !== f) { el.style.transform = `scaleX(${f})`; el.p = f; } // transform only: no layout, no inherited custom property
     });
-    const idx = u >= 0.9999 ? this.stages.length - 1 : info.stage.index;
+    // (phone: a stage played to its end by its chip keeps its own name, the end point belongs to it)
+    const idx = u >= 0.9999 ? this.stages.length - 1 : TEL ? Math.max(0, this.stages.findIndex((s) => u <= s.b + 1e-7)) : info.stage.index;
     if (idx === this.stageIdx) return;
     this.stageIdx = idx;
     const s = this.stages[idx];
@@ -147,10 +304,26 @@ class App {
     h.classList.add('intra');
     $('#etapa-text').textContent = s.descriere ?? '';
     $('#progres-text').textContent = `Etapa ${idx + 1} din ${this.stages.length}`;
+    if (this.chipEls) {
+      // phone: highlight the stage's chip and bring it into the chip row (horizontally only, never the page)
+      this.chipEls.forEach((c, i) => { if (i === idx) c.setAttribute('aria-current', 'step'); else c.removeAttribute('aria-current'); });
+      const c = this.chipEls[idx], row = c.parentElement;
+      const left = c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2;
+      if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: Math.max(0, left), behavior: reduced ? 'instant' : 'smooth' });
+    }
   }
   /** skip-intro, quality toggle, instant jumps for long distances */
   bindStory() {
+    // phone mode: links to the (hidden) 3D scroll sections open the matching tab and bring the stage into view
+    const telLink = (hash) => {
+      const mod = TEL && this.telModeFor(hash);
+      if (!mod) return false;
+      this.setMode(mod);
+      this.showStage(Math.abs($('#s-scena').getBoundingClientRect().top) > innerHeight * 2.5 || reduced ? 'instant' : 'smooth');
+      return true;
+    };
     const jump = (id) => {
+      if (telLink(`#${id}`)) return;
       const sec = document.getElementById(id);
       if (sec) scrollTo({ top: sec.offsetTop + 4, behavior: 'instant' });
     };
@@ -159,13 +332,30 @@ class App {
       const sec = $(a.getAttribute('href'));
       if (!sec) return;
       e.preventDefault();
-      const far = Math.abs(sec.offsetTop - scrollY) > innerHeight * 2.5;
-      scrollTo({ top: sec.offsetTop + 4, behavior: far || reduced ? 'instant' : 'smooth' });
+      if (telLink(a.getAttribute('href'))) return;
+      const top = TEL ? Math.round(sec.getBoundingClientRect().top + scrollY) : sec.offsetTop;
+      const far = Math.abs(top - scrollY) > innerHeight * 2.5;
+      scrollTo({ top: top + 4, behavior: far || reduced ? 'instant' : 'smooth' });
+    }));
+    // interior section: "open this apartment" goes to the floor plan and opens its sheet (renders from the real plan)
+    $$('[data-ap]').forEach((b) => b.addEventListener('click', () => {
+      const a = this.apt(b.dataset.ap);
+      if (!a) return;
+      this.selectFloor(a.floor, { silent: true });
+      if (TEL) { this.setMode('plan', { silent: true }); this.selectApt(a.id, { open: true }); return; }
+      scrollTo({ top: $('#s-plan').offsetTop + 4, behavior: 'instant' });
+      setTimeout(() => this.selectApt(a.id, { open: true }), reduced ? 0 : 350);
     }));
     const qb = $('#calitate');
     const order = ['auto', 0, 1, 2];
     const label = (i) => (isPhone() ? `Calitate: ${i.mode === 'auto' ? 'auto' : i.name}` : `Calitate: ${i.mode === 'auto' ? `auto (${i.name})` : i.name}`);
-    this.v.onQuality = (i) => { qb.textContent = label(i); qb.title = i.avgMs ? `Timp median pe cadru: ${i.avgMs} ms` : ''; };
+    const num = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+    const title = (i) => [
+      i.dynamic ? `Rezoluție adaptivă: ${num(i.pr)}× acum (între ${num(i.dynMin)}× și ${num(i.dynMax)}×)` : `Rezoluție: ${num(i.pr)}×`,
+      i.shadows === 'la oprire' ? 'umbrele se recalculează când construcția se oprește' : i.shadows === 'live' ? 'umbre în timp real' : 'fără umbre',
+      i.avgMs ? `timp median pe cadru: ${i.avgMs} ms` : '',
+    ].filter(Boolean).join('; ');
+    this.v.onQuality = (i) => { qb.textContent = label(i); qb.title = i.touch ? title(i) : i.avgMs ? `Timp median pe cadru: ${i.avgMs} ms` : ''; };
     this.v.onQuality(this.v.qualityInfo());
     qb.addEventListener('click', () => {
       const next = order[(order.indexOf(this.v.quality.mode) + 1) % order.length];
@@ -206,20 +396,46 @@ class App {
   }
 
   /* ---------------------------------------------------------- scroll story */
-  queue() { if (!this.q) { this.q = requestAnimationFrame(() => { this.q = 0; this.readScroll(); this.apply(); }); } }
+  queue() { if (!this.q) { this.q = requestAnimationFrame(() => { this.q = 0; this.readAndApply(); }); } }
+  /** touch: called by the render loop at the start of every frame; does work only when the scroll moved */
+  pollScroll() {
+    const y = scrollY;
+    if (y === this.lastY && !this.scrollStale) return;
+    this.lastY = y; this.scrollStale = false;
+    this.readAndApply();
+  }
+  /** inside the editorial sections the 3D state does not depend on the scroll: no work per frame there */
+  readAndApply() {
+    const was = this.stage;
+    this.readScroll();
+    if (this.stage === was && (was === 'ed-pre' || was === 'ed-post')) return;
+    this.apply();
+  }
+  /** section offsets in the page, measured once (no getBoundingClientRect per section per frame) */
+  sections() {
+    if (!this.secs) {
+      const y = scrollY;
+      this.secs = $$('[data-stage]').map((el) => { const r = el.getBoundingClientRect(); return { stage: el.dataset.stage, top: r.top + y, h: r.height }; });
+    }
+    return this.secs;
+  }
+  /** viewport height used by the scroll story: stable 100svh on touch devices (does not move with the address bar) */
+  storyH() { return this.touch ? this.vp.storyH : innerHeight; }
   readScroll() {
-    const H = innerHeight;
+    const H = this.storyH();
+    const y = scrollY;
     let stage = 'intro', p = 0;
-    for (const s of $$('[data-stage]')) {
-      const r = s.getBoundingClientRect();
-      if (r.top <= H * 0.5) {
-        stage = s.dataset.stage;
-        p = clamp(-r.top / Math.max(1, r.height - H), 0, 1);
+    for (const s of this.sections()) {
+      const top = s.top - y;
+      if (top <= H * 0.5) {
+        stage = s.stage;
+        p = clamp(-top / Math.max(1, s.h - H), 0, 1);
       }
     }
     if (stage !== this.stage) {
       const was = this.stage;
       this.stage = stage;
+      this.v.camSwitch();
       if (this.sheetOpen && !['plan', 'walk', 'table'].includes(stage)) this.closeSheet(true);
       document.body.dataset.etapa = stage;
       if (stage === 'walk' && !this.selApt) this.updateWalkButton();
@@ -234,18 +450,19 @@ class App {
     const H = m.floorH, topH = m.base + N * H + 2.5;
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     let st, cam = null;
-    const p = this.p;
+    // editorial sections after the 3D part: the canvas is hidden there, the 3D state stays as it was
+    if (this.stage === 'ed-post') { this.labelMode = null; v.setHover(null); this.placeLabels(); return; }
+    // editorial sections before it: the model waits at the start of the construction, ready to be revealed
+    const stageKey = this.stage === 'ed-pre' || this.stage === 'intro' ? 'build' : this.stage;
+    let p = stageKey === this.stage ? this.p : 0;
     const reg = this.region();
     v.setRegion(reg);
-    switch (this.stage) {
-      case 'intro':
-        st = { build: 0, explode: 0, cutLevel: null, hideAbove: null };
-        // looking north over the empty plot, the neighbouring blocks stay at the sides of the frame
-        cam = { target: V(0, 1.5, 0), az: 0.14 + p * 0.3, el: 0.6 - p * 0.12, R: R * (isPhone() ? 1.75 : 1.5) };
-        break;
+    switch (stageKey) {
       case 'build': {
         const u = clamp(p * 1.03, 0, 1);
+        // reduced motion: each stage appears complete
         st = { build: reduced ? this.stageEnd(u) : u, explode: 0, cutLevel: null, hideAbove: null };
+        if (TEL) delete st.build; // phone: the build is played by time (playAll / playStage), not set from here
         // smooth camera path, evaluated every frame from the displayed build progress
         v.setCameraPath((uu) => {
           const built = topH * smooth(0.3, 0.72, uu);
@@ -259,17 +476,14 @@ class App {
         break;
       }
       case 'explode': {
-        const e = reduced ? (p > 0.05 ? 1 : 0) : smooth(0, 0.32, p);
+        if (TEL) p = 0.5; // phone: the fully opened stack, seen from the middle of the desktop camera move
+        const e = TEL ? 1 : reduced ? (p > 0.05 ? 1 : 0) : smooth(0, 0.32, p);
         const stackH = topH + N * 4.4 * e;
         st = { build: 1, explode: e, cutLevel: null, hideAbove: null };
         // starts where the construction camera ends (matched move), then turns slowly towards the plan view
         cam = { target: V(0, stackH * 0.48, 0), az: -0.42 + p * 0.4, el: 0.24 + p * 0.06, R: Math.max(R * 0.9, stackH * 0.62) };
         break;
       }
-      case 'final':
-        st = { build: 1, explode: 0, cutLevel: null, hideAbove: null };
-        cam = { target: V(0, topH * 0.34, 0), az: -0.42 + p * 0.55, el: 0.2 + p * 0.05, R: R * (isPhone() ? 1.0 : 1.12) };
-        break;
       default: {
         // plan, walk, table: selected floor from above, upper floors and roof lifted away
         st = { build: 1, explode: 0, cutLevel: this.selFloor, hideAbove: this.selFloor };
@@ -284,7 +498,8 @@ class App {
       }
     }
     // jumping over the construction story (skip, anchors) must not fast-forward it
-    if (this.stage !== 'build' && Math.abs(v.build.cur - st.build) > 0.15) st.snapBuild = true;
+    // (phone: leaving an unfinished construction for the floors finishes it in a short timed move instead)
+    if (!TEL && (stageKey !== 'build' || this.stage !== 'build')) { if (Math.abs(v.build.cur - st.build) > 0.15) st.snapBuild = true; }
     v.setState(st);
     if (cam) {
       const dist = v.fitDistance(cam.R, reg.x1 - reg.x0, reg.y1 - reg.y0);
@@ -305,16 +520,27 @@ class App {
   /** free screen area for the model, excluding the story card and the sheet */
   region() {
     const W = this.v.w, H = this.v.h;
+    if (TEL) {
+      // phone: the whole stage, except what the open sheet covers. With a sheet open the stage is scrolled so the
+      // canvas starts right under the top bar (openSheet), so this does not depend on the current scroll position.
+      // (open floors: the stack sits a little to the left, so the floor labels on its right cover less of it)
+      if (!this.sheetOpen) return { x0: 0, y0: 0, x1: this.stage === 'explode' && W < 700 ? Math.round(W * 0.84) : W, y1: H };
+      if (isPhone()) return { x0: 0, y0: 0, x1: W, y1: clamp(Math.round(innerHeight * (1 - this.snap) - $('.bara').offsetHeight - 8), Math.min(H, 160), H) };
+      const sw = Math.min(430, W - 24);
+      return { x0: 0, y0: 0, x1: Math.max(W * 0.4, W - sw - 24), y1: H };
+    }
     const top = $('.bara').getBoundingClientRect().bottom;
     const r = { x0: 0, y0: top, x1: W, y1: H };
     const obstacles = [];
-    const sec = $(`[data-stage="${this.stage}"]`);
-    // the big titles sit over the lower part of the picture (with a soft scrim): frame the model above them
-    if (this.stage === 'intro') return { x0: 0, y0: top, x1: W, y1: H * (isPhone() ? 0.58 : 0.7) };
-    // ending frame: building on the right of the big headline on wide screens, above it on phones
-    if (this.stage === 'final') return W < 900 ? { x0: 0, y0: top, x1: W, y1: H * 0.52 } : { x0: W * 0.42, y0: top, x1: W, y1: H };
+    const pre = this.stage === 'ed-pre' || this.stage === 'intro';
+    const sec = $(`[data-stage="${pre ? 'build' : this.stage}"]`);
     const card = sec?.querySelector('.cartus, .panou-tabel');
-    if (card) obstacles.push(card.getBoundingClientRect());
+    if (card) {
+      const c = card.getBoundingClientRect();
+      // before the construction section arrives, frame the model as it will be once its card is pinned
+      const dy = pre ? sec.getBoundingClientRect().top : 0;
+      obstacles.push({ left: c.left, right: c.right, width: c.width, height: c.height, top: c.top - dy, bottom: c.bottom - dy });
+    }
     if (this.sheetOpen) {
       if (isPhone()) obstacles.push({ left: 0, right: W, top: H - this.snap * H, bottom: H, width: W, height: this.snap * H });
       else { const sw = Math.min(430, W - 24); obstacles.push({ left: W - 12 - sw, right: W - 12, top: 0, bottom: H, width: sw, height: H }); }
@@ -336,12 +562,15 @@ class App {
     const fb = m.footBounds;
     const W = v.w, H = v.h;
     const showFloors = this.labelMode === 'floors' && !this.walk?.active;
+    // label sizes are measured once (reading offsetWidth after writing transforms would force a layout per label)
+    const size = (el) => { let s = this.labelSize.get(el); if (!s) { s = [el.offsetWidth, el.offsetHeight]; this.labelSize.set(el, s); } return s; };
     this.floorLabels.forEach((el, i) => {
       if (!showFloors) { el.classList.add('ascuns'); return; }
       const pt = v.project(v.planToWorld(i, fb.x1 + 1.2, fb.cy, m.floorH * 0.55));
       el.classList.toggle('ascuns', pt.behind);
       el.classList.toggle('activ', i === this.selFloor);
-      const x = clamp(pt.x + 8, 8, W - el.offsetWidth - 8), y = clamp(pt.y - el.offsetHeight / 2, 64, H - el.offsetHeight - 8);
+      const [ew, eh] = size(el);
+      const x = clamp(pt.x + 8, 8, W - ew - 8), y = clamp(pt.y - eh / 2, TEL ? 8 : 64, H - eh - 8);
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     });
     const showApts = this.labelMode === 'apts' && !this.walk?.active;
@@ -353,12 +582,17 @@ class App {
       el.classList.toggle('ascuns', pt.behind);
       el.classList.toggle('sel', apt.id === this.selApt);
       el.classList.toggle('stins', !match.has(apt.id));
-      el.style.transform = `translate(${(pt.x - el.offsetWidth / 2).toFixed(1)}px, ${(pt.y - el.offsetHeight / 2).toFixed(1)}px)`;
+      const [ew, eh] = size(el);
+      const lx = pt.x - ew / 2, ly = pt.y - eh / 2;
+      // phone: a label that would stick out of the stage is not shown (the layer is clipped to the stage anyway)
+      if (TEL && (lx < 2 || ly < 2 || lx + ew > W - 2 || ly + eh > H - 2)) { el.classList.add('ascuns'); continue; }
+      el.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px)`;
     }
   }
 
   /* ---------------------------------------------------------- selection */
   goToFloor(level) {
+    if (TEL) { this.selectFloor(level, { silent: true }); if (this.stage === 'plan') this.apply(); else this.setMode('plan'); return; }
     this.selectFloor(level);
     const sec = $('#s-plan');
     scrollTo({ top: sec.offsetTop + 4, behavior: reduced ? 'auto' : 'smooth' });
@@ -392,6 +626,7 @@ class App {
     const a = this.apt(id);
     if (!a) return;
     if (a.floor !== this.selFloor) this.selectFloor(a.floor, { silent: true });
+    if (TEL && this.stage !== 'plan') this.setMode('plan', { silent: true });
     this.selApt = id;
     $$('#tabel tbody tr').forEach((tr) => tr.setAttribute('aria-selected', String(tr.dataset.id === id)));
     this.updateWalkButton();
@@ -429,13 +664,118 @@ class App {
       });
     });
     c.addEventListener('pointerleave', () => { if (!this.walk.active) { this.v.setHover(null); c.style.cursor = ''; } });
+    if (TEL) this.bindOrbit(c);
   }
-  onResize() {
+  /**
+   * Phone: a horizontal drag turns the building, two fingers zoom. Vertical swipes are left to the browser
+   * (touch-action: pan-y on the canvas), so they scroll the page; the browser then cancels the pointer.
+   */
+  bindOrbit(c) {
+    const ptrs = new Map();
+    let pinch = null;
+    const gap = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    c.addEventListener('pointerdown', (e) => {
+      if (this.walk.active) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, orbit: false });
+      if (ptrs.size === 2) pinch = { d0: Math.max(20, gap()), z0: this.v.userGoal.zoom };
+    });
+    c.addEventListener('pointermove', (e) => {
+      const p = ptrs.get(e.pointerId);
+      if (!p || this.walk.active) return;
+      const dx = e.clientX - p.x;
+      p.x = e.clientX; p.y = e.clientY;
+      if (ptrs.size >= 2 && pinch) { this.v.zoomTo(pinch.z0 * (pinch.d0 / Math.max(20, gap()))); return; }
+      if (!p.orbit && Math.abs(e.clientX - p.x0) > 6 && Math.abs(e.clientX - p.x0) > Math.abs(e.clientY - p.y0)) p.orbit = true;
+      if (p.orbit) this.v.orbitBy(-dx * 0.0085);
+    });
+    const end = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+  }
+  /**
+   * Desktop: every resize is real. Touch: a width change (rotation, split view) is handled at once; a height-only
+   * change is the address bar (or a keyboard): ignored when it stays between 100svh and 100lvh or is under 150 px,
+   * otherwise handled once the scrolling has stopped.
+   */
+  onResizeEvent() {
+    // phone mode: the stage has a fixed px height; only a width change (rotation, split view) resizes it
+    if (TEL) { if (innerWidth !== this.vp.w) this.realResize(); else this.resizeStats.ignored++; return; }
+    if (!this.touch) { this.realResize(); return; }
+    if (innerWidth !== this.vp.w) { clearTimeout(this.resizeT); this.realResize(); return; }
+    const h = innerHeight;
+    const toolbar = h >= this.vp.svh - 2 && h <= this.vp.lvh + 2;
+    if (toolbar || Math.abs(h - this.vp.h) < 150) { this.resizeStats.ignored++; return; }
+    clearTimeout(this.resizeT);
+    const later = () => {
+      if (performance.now() - this.lastScrollT < 250) this.resizeT = setTimeout(later, 150);
+      else this.realResize();
+    };
+    this.resizeT = setTimeout(later, 150);
+  }
+  /** 100svh / 100lvh in px (iOS 15.4+, Chrome 108+; older browsers: innerHeight) */
+  measureVh() {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;height:100vh;height:100svh';
+    document.body.appendChild(probe);
+    const svh = probe.offsetHeight;
+    probe.style.height = '100vh'; probe.style.height = '100lvh';
+    const lvh = probe.offsetHeight;
+    probe.remove();
+    return { svh: svh || innerHeight, lvh: Math.max(lvh || innerHeight, svh || 0) };
+  }
+  realResize() {
+    this.resizeStats.handled++;
+    this.vp.w = innerWidth; this.vp.h = innerHeight;
     const c = this.v.canvas;
+    if (TEL) {
+      this.labelSize = new WeakMap();
+      if (this.walk?.active) this.telWalkSize(true);
+      else { const s = this.telStageSize(); this.v.resize(s.w, s.h); }
+      if (this.sheetOpen && isPhone()) this.setSnap(this.snap, false);
+      this.apply();
+      return;
+    }
+    if (this.touch) {
+      const { svh, lvh } = this.measureVh();
+      this.vp.svh = svh; this.vp.lvh = lvh; this.vp.storyH = svh;
+      // pin the canvas to the large viewport in px: whatever the toolbar does, the drawing buffer keeps its size
+      c.style.height = `${lvh}px`;
+    }
+    this.secs = null;
+    this.labelSize = new WeakMap();
     this.v.resize(c.clientWidth || innerWidth, c.clientHeight || innerHeight);
     if (this.sheetOpen && isPhone()) this.setSnap(this.snap, false);
     this.readScroll();
     this.apply();
+  }
+
+  /* ---------------------------------------------------------- ?debug=1 */
+  // A small overlay for measuring on a real phone. It exists only with ?debug=1 in the address.
+  debugOverlay() {
+    const el = document.createElement('div');
+    el.id = 'depanare';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:fixed;left:6px;top:calc(var(--bar-h) + 6px);z-index:90;pointer-events:none;margin:0;' +
+      'font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;background:rgba(27,33,36,.84);color:#eef1ef;padding:6px 8px;border-radius:6px;white-space:pre';
+    document.body.appendChild(el);
+    const f1 = (x) => (x == null ? '-' : x.toFixed(1));
+    const tick = () => {
+      const d = this.v.debugStats(), q = d.quality;
+      el.textContent = [
+        `fps ${d.fps}  randari/s ${d.renderFps}`,
+        `cadru ${f1(d.frameMs)} ms (max ${f1(d.frameMax)})  ecran ${f1(d.baseMs)} ms`,
+        `pixel ratio ${d.pr}  buffer ${d.buffer[0]}x${d.buffer[1]}  AA ${d.antialias ? 'da' : 'nu'}`,
+        `calitate ${q.mode === 'auto' ? 'auto' : 'fix'} / ${q.name}${q.dynamic ? `  rez. ${q.dynMin}-${q.dynMax}` : ''}`,
+        `umbre ${q.shadows}  recalculari ${d.shadowUpdates}`,
+        `draw calls ${d.calls}  triunghiuri ${d.tris}`,
+        `resize tratate ${this.resizeStats.handled}  ignorate ${this.resizeStats.ignored}`,
+        `viewport ${innerWidth}x${innerHeight}  svh ${this.vp.svh}  lvh ${this.vp.lvh}`,
+        TEL ? `mod telefon: ${this.stage}  scena ${this.stageOn ? 'pe ecran' : 'ascunsa'}  bucla ${d.running ? 'activa' : 'oprita'} (${d.loopStops} opriri)  u ${d.u.toFixed(3)}`
+          : `scroll ${this.touch ? 'in bucla (atingere)' : 'rAF separat'}  u ${d.u.toFixed(3)}`,
+      ].join('\n');
+    };
+    tick();
+    setInterval(tick, 250);
   }
 
   /* ---------------------------------------------------------- sheet */
@@ -523,6 +863,8 @@ class App {
     this.sheetOpen = true;
     sheet.setAttribute('aria-hidden', 'false');
     if (isPhone()) this.setSnap(wasOpen ? this.snap : 0.52, false);
+    // phone: the canvas goes right under the top bar, the apartment is framed in the part the sheet leaves free
+    if (TEL) this.showStage(Math.abs($('#scena-bloc').getBoundingClientRect().top) > innerHeight * 2.5 || reduced ? 'instant' : 'smooth', 'canvas');
     sheet.classList.add('deschisa');
     if (!wasOpen) setTimeout(() => sheet.focus({ preventScroll: true }), 50);
   }
@@ -678,7 +1020,8 @@ class App {
     $$('#tabel tbody tr').forEach((tr) => {
       const go = () => {
         const id = tr.dataset.id;
-        if (isPhone()) {
+        if (TEL) this.selectApt(id, { open: true }); // phone: the sheet opens and the stage scrolls into view above it
+        else if (isPhone()) {
           // on phones the table covers the model: jump back to the plan view first
           scrollTo({ top: $('#s-plan').offsetTop + 4, behavior: reduced ? 'auto' : 'smooth' });
           setTimeout(() => this.selectApt(id, { open: true }), reduced ? 0 : 450);
@@ -701,6 +1044,7 @@ class App {
       show(a) {
         document.body.classList.add('plimbare');
         document.documentElement.style.overflow = 'hidden';
+        if (TEL) app.telWalkSize(true);
         hud.hidden = false;
         $('#hud-titlu').textContent = `Apartamentul ${a.id}, ${a.type.toLowerCase()}`;
         hint.textContent = coarse ? 'Trage pe ecran ca să privești. Joystick-ul din stânga te mută.' : 'Click în imagine ca să privești cu mouse-ul. W A S D sau săgețile pentru mers, Esc ca să ieși.';
@@ -712,6 +1056,7 @@ class App {
         document.body.classList.remove('plimbare');
         document.documentElement.style.overflow = '';
         hud.hidden = true;
+        if (TEL) app.telWalkSize(false);
         app.apply(true);
       },
       locked(on) {
