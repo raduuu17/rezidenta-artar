@@ -11,6 +11,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,200..800&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..400&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="img/editorial/hero-m.jpg" imagesrcset="img/editorial/hero-m.jpg 1200w, img/editorial/hero.jpg 2400w" imagesizes="(max-width: 759px) 240vw, 100vw" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
+  <!-- phone mode (touch screens or narrow windows; ?telefon=1 forces it, ?telefon=0 turns it off): the 3D model is an
+       in-flow block with buttons instead of a scroll-driven story. Set before the first paint so the layout never jumps. -->
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search).get('telefon');
+      var tel = q === '1' || (q !== '0' && (matchMedia('(pointer: coarse)').matches || innerWidth < 760));
+      if (tel) document.documentElement.classList.add('tel');
+    })();
+  </script>
   <script type="importmap">
   {
     "imports": {
@@ -114,6 +123,20 @@
         <p class="ed-lead">Derulează și blocul se ridică în fața ta, în ordinea reală de pe șantier: de la gardul de împrejmuire la acoperișul verde.</p>
         <p class="ed-nota" id="nota-3d">Modelul 3D e generat în browser din aceleași date ca planurile și tabelul.</p>
       </div>
+    </section>
+
+    <!-- 5-6 on phones: one in-flow 3D stage with tabs (the scroll sections below are hidden there; app.js moves
+         their cards into the panels and the canvas into .scena-bloc) -->
+    <section id="s-scena" class="scena-tel" aria-label="Modelul 3D">
+      <div class="scena-file" role="tablist" aria-label="Ce vezi în model">
+        <button type="button" role="tab" id="fila-build" data-mod="build" aria-selected="true" aria-controls="panou-build">Construcție</button>
+        <button type="button" role="tab" id="fila-explode" data-mod="explode" aria-selected="false" aria-controls="panou-explode">Etaje</button>
+        <button type="button" role="tab" id="fila-plan" data-mod="plan" aria-selected="false" aria-controls="panou-plan">Apartament</button>
+      </div>
+      <div class="scena-bloc" id="scena-bloc"></div>
+      <div class="scena-panou" id="panou-build" role="tabpanel" aria-labelledby="fila-build" data-panou="build"></div>
+      <div class="scena-panou" id="panou-explode" role="tabpanel" aria-labelledby="fila-explode" data-panou="explode" hidden></div>
+      <div class="scena-panou" id="panou-plan" role="tabpanel" aria-labelledby="fila-plan" data-panou="plan" hidden></div>
     </section>
 
     <!-- 5. construction, stage by stage (3D; stages come from bloc.json "etape") -->

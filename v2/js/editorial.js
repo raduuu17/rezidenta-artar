@@ -75,7 +75,8 @@ function barOverHero() {
  * does not render, so the editorial part scrolls like a plain page. Fires "vede3d" on changes.
  */
 function track3D() {
-  const secs = $$('.etapa');
+  // (phone mode: the in-flow 3D stage .scena-tel takes the place of the hidden scroll sections)
+  const secs = $$('.etapa, .scena-tel');
   if (!('IntersectionObserver' in window)) { document.body.classList.add('vede-3d'); return; }
   const on = new Set();
   const io = new IntersectionObserver((entries) => {

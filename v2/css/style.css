@@ -617,3 +617,54 @@ body.vede-3d .incarcare:not(.gata), .incarcare.eroare { display: block; }
   .ascunsa img { opacity: 1; transform: none; transition: none; }
   .bara { transition: none; }
 }
+
+/* ================================================================ phone mode (html.tel): the 3D model as an in-flow stage
+   Touch screens and narrow windows. Nothing 3D follows the scroll here: the page scrolls like a plain page, the canvas
+   scrolls with it like an image, and the tabs, chips and floor buttons below it drive timed animations. */
+.scena-tel { display: none; }
+html.tel .scena-tel { display: block; position: relative; pointer-events: auto; background: var(--bg); padding: 4px 0 12px; }
+html.tel #s-constructie, html.tel #s-etaje, html.tel #s-plan, html.tel #s-plimbare { display: none; }
+html.tel .scena-file { display: flex; gap: 2px; margin: 0 var(--gut) 10px; padding: 3px; background: var(--surface-2); border-radius: 3px; }
+html.tel .scena-file button {
+  flex: 1 1 0; min-width: 0; min-height: 40px; border: 0; border-radius: 2px; background: transparent; cursor: pointer;
+  font-size: 14.5px; font-weight: 500; font-variation-settings: 'wdth' 108; color: var(--ink-2);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+html.tel .scena-file button[aria-selected='true'] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(27, 33, 36, 0.18); }
+/* the stage: full width, its height is fixed in px by app.js (once, and again only when the width changes),
+   so the collapsing Safari toolbar never resizes the canvas or its drawing buffer */
+html.tel .scena-bloc { position: relative; height: 68svh; overflow: hidden; background: #e2dfd9; }
+html.tel .scena-bloc #scena { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+/* 3D labels live inside the stage and are clipped to it */
+html.tel .scena-bloc #etichete { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+html.tel .scena-panou { padding: 14px var(--gut) 4px; }
+html.tel .scena-panou[hidden] { display: none; }
+html.tel .scena-panou .cartus { max-width: none; width: auto; padding: 0; gap: 10px; background: none; border: 0; box-shadow: none; border-radius: 0; }
+html.tel .scena-panou .cartus h2 { font-size: 1.4rem; }
+html.tel .scena-panou .cartus p:not(.nota):not(.progres-text) { font-size: 1rem; }
+html.tel .cartus-etapa h2 { min-height: 0; }
+html.tel .cartus-etapa .progres-rand [data-sari] { display: none; }
+html.tel .btn-reia { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 6px 0; cursor: pointer; font-size: 14px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--oak); text-underline-offset: 3px; }
+html.tel .etape-cipuri { position: relative;
+  display: flex; gap: 6px; overflow-x: auto; margin: 2px calc(var(--gut) * -1) 0; padding: 2px var(--gut) 6px;
+  scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y;
+}
+html.tel .etape-cipuri::-webkit-scrollbar { display: none; }
+html.tel .etape-cipuri .cip { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html.tel .etape-cipuri .cip[aria-current='step'] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+html.tel .scena-panou .etaje-lista button { flex: 1 1 calc(50% - 6px); }
+html.tel .scena-panou #btn-plimbare { margin-top: 4px; }
+html.tel .scena-panou .nota { font-size: 13.5px; }
+/* the availability table: a plain section under the stage */
+html.tel .etapa-tabel { min-height: 0; height: auto; padding: 20px 12px 28px; }
+html.tel .panou-tabel { position: static; width: auto; margin: 0; }
+html.tel .tabel-wrap { overflow-x: auto; }
+/* walk-through: the canvas leaves the stage and covers the screen while it lasts */
+html.tel body.plimbare .scena-bloc #scena { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: 35; visibility: visible; touch-action: none; }
+@media (prefers-reduced-motion: reduce) { html.tel .scena-file button { transition: none; } }
+/* the controls come first, right under the stage, so they stay in view together with the model */
+html.tel .etape-cipuri { order: -1; }
+html.tel #panou-explode .cartus h2 { display: none; }
+html.tel #panou-explode .etaje-lista { order: -1; }
+/* in the flow the canvas is simply off screen outside the stage: never hidden, so it cannot blink while scrolling in */
+html.tel body:not(.vede-3d) .scena-bloc #scena, html.tel body:not(.vede-3d) .scena-bloc #etichete { visibility: visible; }

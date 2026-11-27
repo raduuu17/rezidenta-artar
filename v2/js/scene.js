@@ -24,18 +24,29 @@ const NO_PLANES = []; // materials that nothing cuts render without clipping (no
 const TOUCH_BUILD_RATE = 40; // 1/s, time constant 25 ms (desktop: 4.5, ~220 ms)
 const TOUCH_CAM_RATE = 14; // 1/s per smoothing pole while the construction camera path runs (desktop: 3.2)
 const SHADOW_SETTLE = 0.2; // s without build changes before a deferred shadow-map update
-const STEP_SECONDS = 1.0; // stepped mode: one construction stage plays in about a second (eased)
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+// phone mode ("timed"): nothing follows the scroll; every change is a tween with a fixed duration
+const CAM_TWEEN = 0.75; // s, camera move between two views
+const SCALAR_TWEEN = 0.8; // s, explode / cut / lift of the upper floors
+const USER_RATE = 22; // 1/s, how closely the orbit follows the finger (time constant ~45 ms)
+const IDLE_STOP_MS = 2500; // phone mode: the frame loop stops after this long without drawing, any change restarts it
+export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+export const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+export const easeSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+const snapRig = (r) => ({ target: r.target.clone(), az: r.az, el: r.el, dist: r.dist, ox: r.ox, oy: r.oy });
+const sameRig = (a, b) => Math.abs(a.az - b.az) < 1e-6 && Math.abs(a.el - b.el) < 1e-6 && Math.abs(a.dist - b.dist) < 1e-6 * Math.max(1, b.dist) &&
+  Math.abs(a.ox - b.ox) < 0.01 && Math.abs(a.oy - b.oy) < 0.01 && a.target.distanceToSquared(b.target) < 1e-10;
 const DYN = { step: 0.25, min: 0.75, max: 1.5, window: 20, budgetMs: 20 }; // adaptive resolution on touch devices
 
 export class Viewer {
-  constructor(canvas, model, { reducedMotion = false, mobile = false, touch = false, stepped = false } = {}) {
+  constructor(canvas, model, { reducedMotion = false, mobile = false, touch = false, timed = false } = {}) {
     this.model = model;
     this.reduced = reducedMotion;
     this.mobile = mobile;
     this.touch = touch;
-    this.stepped = stepped && !reducedMotion;
+    // phone mode: the canvas sits in the page flow; build, camera and floors move by timed tweens, never by scroll,
+    // and the frame loop runs only while something moves (see wake())
+    this.timed = timed;
+    this.started = false; this.running = false;
     this.canvas = canvas;
     const dpr = window.devicePixelRatio || 1;
     // on dense phone screens MSAA costs a lot of GPU bandwidth and the pixels are too small to need it
@@ -103,7 +114,9 @@ export class Viewer {
     for (const m of this.revealMats) m.userData.planes = m.clippingPlanes;
 
     // ---------------------------------------------------------------- state
-    this.build = { cur: 1, goal: 1, from: 1, to: 1, t: 0, dur: 0, ease: null };
+    this.build = { cur: 1, goal: 1, queue: [], seg: null }; // (queue/seg: phone mode, timed build segments)
+    this.user = { az: 0, zoom: 1 }; this.userGoal = { az: 0, zoom: 1 }; this.userTw = null; // phone mode: finger orbit / pinch
+    this.camTween = null; this.sTw = {}; this.scalarBusy = false; this.camBusy = false;
     this.buildChangedAt = -1;
     this.camSince = 10;
     this.beforeUpdate = null;
@@ -433,20 +446,117 @@ export class Viewer {
   }
   setRegion(reg) { this.region = reg; }
   setCamera(goal) {
+    const wasPath = !!this.camPath;
+    const before = this.timed ? snapRig(this.rigGoal) : null;
     if (this.camPath) this.camSince = 0;
     this.camPath = null;
     Object.assign(this.rigGoal, goal);
     if (goal.target) this.rigGoal.target = goal.target.clone();
+    if (this.timed && (wasPath || !sameRig(before, this.rigGoal))) this.camTweenTo();
     this.dirty = true;
   }
   /** camera driven every frame by a function of the displayed build progress (smooth path) */
-  setCameraPath(fn) { if (!this.camPath) this.camSince = 0; this.camPath = fn; this.dirty = true; }
+  setCameraPath(fn) {
+    if (!this.camPath) { this.camSince = 0; if (this.timed) this.camTweenTo(); }
+    this.camPath = fn; this.dirty = true;
+  }
+  /** phone mode: the camera moves from where it is now to the (new) goal in a fixed time, eased */
+  camTweenTo(dur = CAM_TWEEN) {
+    const moving = !!this.camTween;
+    this.camTween = { from: snapRig(this.rig), t: 0, dur: this.reduced ? 0 : dur, ease: moving ? easeOut : easeInOut };
+  }
   /** the story moved to another scene: the camera glides there before it follows the scroll tightly again */
   camSwitch() { this.camSince = 0; }
   snapCamera() {
     if (this.camPath) this.goalFromPath();
     for (const r of [this.rig, this.rig1]) { Object.assign(r, this.rigGoal); r.target = this.rigGoal.target.clone(); }
+    this.camTween = null;
     this.dirty = true;
+  }
+  /* ---------------------------------------------------------------- phone mode: finger orbit and pinch */
+  orbitBy(daz) { this.userTw = null; this.userGoal.az += daz; this.dirty = true; }
+  zoomTo(z) { this.userTw = null; this.userGoal.zoom = Math.min(1.7, Math.max(0.6, z)); this.dirty = true; }
+  /** a new view: the finger offsets go back to zero together with the camera move (shortest way round) */
+  resetOrbit() {
+    const u = this.user;
+    const TAU = Math.PI * 2;
+    u.az = ((u.az % TAU) + TAU + Math.PI) % TAU - Math.PI;
+    this.userGoal.az = 0; this.userGoal.zoom = 1;
+    if (Math.abs(u.az) < 1e-6 && Math.abs(u.zoom - 1) < 1e-6) { u.az = 0; u.zoom = 1; this.userTw = null; return; }
+    this.userTw = { from: { az: u.az, zoom: u.zoom }, t: 0, dur: this.reduced ? 0 : CAM_TWEEN };
+    this.dirty = true;
+  }
+  /** phone mode: plays the build through the given points one after the other, eased, from wherever it is now */
+  playBuild(segs) {
+    const b = this.build;
+    b.queue = segs.map((s) => ({ ...s })); b.seg = null;
+    b.goal = segs.length ? segs[segs.length - 1].to : b.cur;
+    this.dirty = true;
+  }
+  tweenBuild(dt) {
+    const b = this.build;
+    if (!b.seg && b.queue.length) {
+      const s = b.queue.shift();
+      b.seg = { from: b.cur, to: s.to, t: 0, dur: this.reduced ? 0 : s.sec, ease: s.ease ?? easeInOut };
+    }
+    const s = b.seg;
+    if (!s) return;
+    s.t += dt;
+    const k = s.dur > 0 ? Math.min(1, s.t / s.dur) : 1;
+    b.cur = s.from + (s.to - s.from) * s.ease(k);
+    if (k >= 1) { b.cur = s.to; b.seg = null; }
+  }
+  buildMoving() { return !!this.build.seg || this.build.queue.length > 0; }
+  /** phone mode: explode, cut and the lift of the upper floors as timed tweens towards their goals */
+  tweenScalars(dt) {
+    const c = this.cur, g = this.goal, T = this.sTw;
+    const run = (key, cur, goal, set) => {
+      let tw = T[key];
+      if (goal !== (tw ? tw.to : cur)) tw = T[key] = { from: cur, to: goal, t: 0, dur: this.reduced ? 0 : SCALAR_TWEEN, ease: tw ? easeOut : easeInOut };
+      if (!tw) return false;
+      tw.t += dt;
+      const k = tw.dur > 0 ? Math.min(1, tw.t / tw.dur) : 1;
+      set(k >= 1 ? tw.to : tw.from + (tw.to - tw.from) * tw.ease(k));
+      if (k >= 1) delete T[key];
+      return true;
+    };
+    let busy = run('explode', c.explode, g.explode, (v) => { c.explode = v; });
+    busy = run('cut', c.cut, g.cut, (v) => { c.cut = v; }) || busy;
+    for (let i = 0; i <= this.N; i++) busy = run('h' + i, c.hide[i], g.hide[i], (v) => { c.hide[i] = v; }) || busy;
+    this.scalarBusy = busy;
+  }
+  /** phone mode camera: timed tween between views, the construction path otherwise, plus the finger orbit */
+  timedCamera(dt) {
+    if (this.camPath) this.goalFromPath();
+    const r = this.rig, q = this.rigGoal, tw = this.camTween;
+    let moved = false;
+    if (tw) {
+      tw.t += dt;
+      const k = tw.dur > 0 ? Math.min(1, tw.t / tw.dur) : 1, e = tw.ease(k), f = tw.from;
+      r.target.lerpVectors(f.target, q.target, e);
+      r.az = f.az + (q.az - f.az) * e; r.el = f.el + (q.el - f.el) * e; r.dist = f.dist + (q.dist - f.dist) * e;
+      r.ox = f.ox + (q.ox - f.ox) * e; r.oy = f.oy + (q.oy - f.oy) * e;
+      if (k >= 1) this.camTween = null;
+      moved = true;
+    } else if (!sameRig(r, q)) {
+      r.target.copy(q.target); r.az = q.az; r.el = q.el; r.dist = q.dist; r.ox = q.ox; r.oy = q.oy;
+      moved = true;
+    }
+    const u = this.user, ug = this.userGoal, ut = this.userTw;
+    if (ut) {
+      ut.t += dt;
+      const k = ut.dur > 0 ? Math.min(1, ut.t / ut.dur) : 1, e = easeInOut(k);
+      u.az = ut.from.az * (1 - e); u.zoom = ut.from.zoom + (1 - ut.from.zoom) * e;
+      if (k >= 1) { u.az = 0; u.zoom = 1; this.userTw = null; }
+      moved = true;
+    } else if (u.az !== ug.az || u.zoom !== ug.zoom) {
+      const k = 1 - Math.exp(-dt * USER_RATE);
+      u.az += (ug.az - u.az) * k; u.zoom += (ug.zoom - u.zoom) * k;
+      if (Math.abs(ug.az - u.az) < 1e-4 && Math.abs(ug.zoom - u.zoom) < 1e-4) { u.az = ug.az; u.zoom = ug.zoom; }
+      moved = true;
+    }
+    this.camBusy = !!this.camTween || !!this.userTw || u.az !== ug.az || u.zoom !== ug.zoom;
+    if (moved) this.dirty = true;
   }
   /** cinematic opening: start far and high, glide to the first framing */
   flyIn() {
@@ -468,12 +578,18 @@ export class Viewer {
     g.ox = (reg.x0 + reg.x1) / 2 - this.w / 2; g.oy = (reg.y0 + reg.y1) / 2 - this.h / 2;
   }
   setState(s) {
-    if (s.build != null) this.build.goal = s.build;
+    const b = this.build;
+    if (s.build != null) {
+      if (!this.timed) b.goal = s.build;
+      // phone mode: a jump is instant, any other change of the build is a short timed move
+      else if (s.snapBuild) { b.queue = []; b.seg = null; b.cur = b.goal = s.build; }
+      else if (Math.abs(s.build - b.goal) > 1e-6 || (!this.buildMoving() && Math.abs(s.build - b.cur) > 1e-6)) this.playBuild([{ to: s.build, sec: s.buildSec ?? 0.8 }]);
+    }
     if (s.explode != null) this.goal.explode = s.explode;
     if ('cutLevel' in s) this.cutLevel = s.cutLevel;
     if (s.hideAbove !== undefined) for (let i = 0; i <= this.N; i++) this.goal.hide[i] = s.hideAbove != null && i > s.hideAbove ? 1 : 0;
     this.goal.cut = this.cutLevel != null ? 1 : 0;
-    if (s.snapBuild) { const b = this.build; b.cur = b.to = b.goal; b.t = b.dur; }
+    if (s.snapBuild && !this.timed) b.cur = b.goal;
     this.dirty = true;
   }
   setHover(level) {
@@ -512,7 +628,7 @@ export class Viewer {
     // build progress follows the scroll with damping (continuous, reversible); all damping is time-based
     // (1 - e^(-rate*dt)), so it looks the same at 30, 60 or 120 frames per second
     const b = this.build;
-    if (this.stepped) this.stepBuild(dt);
+    if (this.timed) this.tweenBuild(dt);
     else {
       const kb = red ? 1 : 1 - Math.exp(-dt * (this.touch ? TOUCH_BUILD_RATE : 4.5));
       b.cur += (b.goal - b.cur) * kb;
@@ -524,12 +640,15 @@ export class Viewer {
       this.pendingLevel = null;
       if (this.dynOn()) { this.applyQuality(lvl); this.warmVariants(); this.lastApplied = null; }
     }
-    const k = red ? 1 : 1 - Math.exp(-dt * 4.2);
     const c = this.cur, g = this.goal;
-    const step = (a, z) => { const v = a + (z - a) * k; return Math.abs(z - v) < 1e-4 ? z : v; };
-    c.explode = step(c.explode, g.explode);
-    c.cut = step(c.cut, g.cut);
-    for (let i = 0; i <= this.N; i++) c.hide[i] = step(c.hide[i], g.hide[i]);
+    if (this.timed) this.tweenScalars(dt);
+    else {
+      const k = red ? 1 : 1 - Math.exp(-dt * 4.2);
+      const step = (a, z) => { const v = a + (z - a) * k; return Math.abs(z - v) < 1e-4 ? z : v; };
+      c.explode = step(c.explode, g.explode);
+      c.cut = step(c.cut, g.cut);
+      for (let i = 0; i <= this.N; i++) c.hide[i] = step(c.hide[i], g.hide[i]);
+    }
     const items = [...this.floors, this.roof];
     items.forEach((f, i) => {
       f.group.position.y = f.baseY + c.explode * i * GAP + c.hide[i] * 9;
@@ -546,57 +665,48 @@ export class Viewer {
     // deferred shadows (touch): one redraw of the shadow map once the construction has stopped moving
     if (this.shadowDirty && this.deferShadows() && this.time - this.buildChangedAt >= SHADOW_SETTLE) this.dirty = true;
     if (this.dustOn) { this.cons.dust.material.userData.time.value = this.time; this.dirty = true; }
-    // camera: two-pole smoothing gives eased starts and stops (no jumps between scenes)
-    if (this.camPath) this.goalFromPath();
-    const r1 = this.rig1, r = this.rig, q = this.rigGoal;
-    let rate = 3.2;
-    if (this.flight > 0) { this.flight -= dt; rate = 1.25; }
-    // touch: along the construction path the camera follows the scroll closely, after a short glide into the scene
-    else if (this.touch && this.camPath) rate = 3.2 + (TOUCH_CAM_RATE - 3.2) * smooth(0.25, 1.4, this.camSince);
-    const kc = red ? 1 : 1 - Math.exp(-dt * rate);
-    const before = r.az + r.el + r.dist + r.ox + r.oy + r.target.x + r.target.y + r.target.z;
-    for (const [a, z] of [[r1, q], [r, r1]]) {
-      a.target.lerp(z.target, kc);
-      a.az += (z.az - a.az) * kc; a.el += (z.el - a.el) * kc; a.dist += (z.dist - a.dist) * kc;
-      a.ox += (z.ox - a.ox) * kc; a.oy += (z.oy - a.oy) * kc;
-    }
-    // the last sub-pixel creep of the smoothing is not drawn: settle exactly, so rendering stops when nothing moves
-    const near = (a) => Math.abs(a.az - q.az) < 1e-4 && Math.abs(a.el - q.el) < 1e-4 && Math.abs(a.dist - q.dist) < 1e-4 * q.dist &&
-      Math.abs(a.ox - q.ox) < 0.05 && Math.abs(a.oy - q.oy) < 0.05 && a.target.distanceToSquared(q.target) < 1e-6;
-    // (touch only: on desktop the original behaviour is kept, it stops drawing a hair before the goal)
-    let snapped = false;
-    if (this.touch && near(r1) && near(r)) {
-      for (const a of [r1, r]) {
-        if (a.az !== q.az || a.el !== q.el || a.dist !== q.dist || a.ox !== q.ox || a.oy !== q.oy || !a.target.equals(q.target)) snapped = true;
-        a.az = q.az; a.el = q.el; a.dist = q.dist; a.ox = q.ox; a.oy = q.oy; a.target.copy(q.target);
+    const r = this.rig;
+    if (this.timed) this.timedCamera(dt);
+    else {
+      // camera: two-pole smoothing gives eased starts and stops (no jumps between scenes)
+      if (this.camPath) this.goalFromPath();
+      const r1 = this.rig1, q = this.rigGoal;
+      let rate = 3.2;
+      if (this.flight > 0) { this.flight -= dt; rate = 1.25; }
+      // touch: along the construction path the camera follows the scroll closely, after a short glide into the scene
+      else if (this.touch && this.camPath) rate = 3.2 + (TOUCH_CAM_RATE - 3.2) * smooth(0.25, 1.4, this.camSince);
+      const kc = red ? 1 : 1 - Math.exp(-dt * rate);
+      const before = r.az + r.el + r.dist + r.ox + r.oy + r.target.x + r.target.y + r.target.z;
+      for (const [a, z] of [[r1, q], [r, r1]]) {
+        a.target.lerp(z.target, kc);
+        a.az += (z.az - a.az) * kc; a.el += (z.el - a.el) * kc; a.dist += (z.dist - a.dist) * kc;
+        a.ox += (z.ox - a.ox) * kc; a.oy += (z.oy - a.oy) * kc;
       }
+      // the last sub-pixel creep of the smoothing is not drawn: settle exactly, so rendering stops when nothing moves
+      const near = (a) => Math.abs(a.az - q.az) < 1e-4 && Math.abs(a.el - q.el) < 1e-4 && Math.abs(a.dist - q.dist) < 1e-4 * q.dist &&
+        Math.abs(a.ox - q.ox) < 0.05 && Math.abs(a.oy - q.oy) < 0.05 && a.target.distanceToSquared(q.target) < 1e-6;
+      // (touch only: on desktop the original behaviour is kept, it stops drawing a hair before the goal)
+      let snapped = false;
+      if (this.touch && near(r1) && near(r)) {
+        for (const a of [r1, r]) {
+          if (a.az !== q.az || a.el !== q.el || a.dist !== q.dist || a.ox !== q.ox || a.oy !== q.oy || !a.target.equals(q.target)) snapped = true;
+          a.az = q.az; a.el = q.el; a.dist = q.dist; a.ox = q.ox; a.oy = q.oy; a.target.copy(q.target);
+        }
+      }
+      const after = r.az + r.el + r.dist + r.ox + r.oy + r.target.x + r.target.y + r.target.z;
+      if (snapped || Math.abs(after - before) > 1e-5) this.dirty = true; // one last frame exactly at the goal
     }
-    const after = r.az + r.el + r.dist + r.ox + r.oy + r.target.x + r.target.y + r.target.z;
-    if (snapped || Math.abs(after - before) > 1e-5) this.dirty = true; // one last frame exactly at the goal
     const cam = this.camera;
+    // (the finger orbit offsets are 0 and 1 outside phone mode)
+    const az = r.az + this.user.az, dist = r.dist * this.user.zoom;
     cam.position.set(
-      r.target.x + r.dist * Math.cos(r.el) * Math.sin(r.az),
-      r.target.y + r.dist * Math.sin(r.el),
-      r.target.z + r.dist * Math.cos(r.el) * Math.cos(r.az),
+      r.target.x + dist * Math.cos(r.el) * Math.sin(az),
+      r.target.y + dist * Math.sin(r.el),
+      r.target.z + dist * Math.cos(r.el) * Math.cos(az),
     );
     cam.lookAt(r.target);
-    this.scene.fog.near = r.dist * 0.9 + 25; this.scene.fog.far = r.dist * 2.4 + 90;
+    this.scene.fog.near = dist * 0.9 + 25; this.scene.fog.far = dist * 2.4 + 90;
     if (this.w) cam.setViewOffset(this.w, this.h, -r.ox, -r.oy, this.w, this.h);
-  }
-  /** stepped mode (touch, ?pasi=1): the build plays towards the end of the current stage at about one stage per second */
-  stepBuild(dt) {
-    const b = this.build;
-    if (b.goal !== b.to) {
-      // new target (a stage end): a timed move from wherever the build is now; one stage ~1 s, several up to 1.8 s
-      const moving = b.t < b.dur;
-      const lo = Math.min(b.cur, b.goal), hi = Math.max(b.cur, b.goal);
-      const n = this.tl.stages.filter((s) => s.b > lo + 1e-6 && s.a < hi - 1e-6).length;
-      b.from = b.cur; b.to = b.goal; b.t = 0;
-      b.dur = hi - lo < 1e-4 ? 0 : Math.min(1.8, STEP_SECONDS * (1 + 0.3 * Math.max(0, n - 1)));
-      b.ease = moving ? easeOut : easeInOut; // re-targeted while moving: keep going, no stop-and-start
-    }
-    if (b.t < b.dur) { b.t = Math.min(b.dur, b.t + dt); b.cur = b.from + (b.to - b.from) * b.ease(b.t / b.dur); }
-    else b.cur = b.to;
   }
   render() {
     const st = this.stats;
@@ -609,27 +719,39 @@ export class Viewer {
     st.renders++; st.calls = this.renderer.info.render.calls; st.tris = this.renderer.info.render.triangles;
     this.dyn.lastRender = performance.now();
   }
+  /** any change that needs a new picture sets dirty; in phone mode that also restarts a stopped frame loop */
+  get dirty() { return this._dirty; }
+  set dirty(v) { this._dirty = v; if (v && !this.running && this.started) this.wake(); }
   start() {
-    let last = performance.now(), renderedLast = false;
     const st = this.stats;
-    const loop = (now) => {
-      const dtMs = now - last;
-      last = now;
-      this.beforeUpdate?.(); // touch: the page scroll is read here, in the same frame that draws it
+    this.loop = (now) => {
+      const dtMs = this.timed ? Math.max(0, now - this.lastT) : now - this.lastT;
+      this.lastT = now;
+      this.beforeUpdate?.(); // touch (scroll story): the page scroll is read here, in the same frame that draws it
       this.update(Math.min(dtMs / 1000, 0.1));
-      // paused (canvas hidden behind editorial sections): nothing is drawn; "dirty" stays set for the return
+      // paused (canvas off screen / behind editorial sections): nothing is drawn; "dirty" stays set for the return
       const rendered = this.dirty && !this.paused;
       if (rendered) {
         this.render();
         this.onFrame?.();
-        this.measure(dtMs, renderedLast);
-      } else if (this.touch && !renderedLast) this.idleTick(dtMs, now);
+        this.measure(dtMs, this.renderedLast);
+        this.lastBusy = now;
+      } else if (this.touch && !this.renderedLast) this.idleTick(dtMs, now);
       const k = st.i++ % st.t.length;
-      st.t[k] = now; st.d[k] = dtMs; st.r[k] = rendered && renderedLast ? 2 : rendered ? 1 : 0;
-      renderedLast = rendered;
-      requestAnimationFrame(loop);
+      st.t[k] = now; st.d[k] = dtMs; st.r[k] = rendered && this.renderedLast ? 2 : rendered ? 1 : 0;
+      this.renderedLast = rendered;
+      // phone mode: no frame loop while the stage is off screen or nothing has moved for a while (wake() restarts it)
+      if (this.timed && ((this.paused && !this.walking) || now - this.lastBusy > IDLE_STOP_MS)) { this.running = false; this.loopStops = (this.loopStops ?? 0) + 1; return; }
+      requestAnimationFrame(this.loop);
     };
-    requestAnimationFrame(loop);
+    this.started = true;
+    this.wake();
+  }
+  wake() {
+    if (!this.started || this.running) return;
+    this.running = true;
+    this.lastT = performance.now(); this.lastBusy = this.lastT; this.renderedLast = false;
+    requestAnimationFrame(this.loop);
   }
   /** numbers for the ?debug=1 overlay */
   debugStats() {
@@ -648,7 +770,7 @@ export class Viewer {
       fps: frames, renderFps: renders, frameMs: ms.length ? ms[Math.floor(ms.length / 2)] : null, frameMax: ms.length ? ms[ms.length - 1] : null,
       pr: this.renderer.getPixelRatio(), buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], antialias: this.antialias,
       calls: st.calls, tris: st.tris, renders: st.renders, shadowUpdates: st.shadows, quality: this.qualityInfo(), baseMs: this.dyn.baseMs,
-      u: this.build.cur, goal: this.build.goal, stepped: this.stepped,
+      u: this.build.cur, goal: this.build.goal, timed: this.timed, running: this.running, loopStops: this.loopStops ?? 0,
     };
   }
 
@@ -719,7 +841,8 @@ export class Viewer {
   enterWalk(level, apt) {
     this.walking = true;
     // finished building, no cut, no explode
-    this.build.cur = this.build.goal = 1;
+    this.build.cur = this.build.goal = 1; this.build.queue = []; this.build.seg = null;
+    this.sTw = {}; this.camTween = null;
     this.cur.explode = this.goal.explode = 0; this.cur.cut = 0; this.cutLevel = null;
     [...this.floors, this.roof].forEach((f) => { f.group.position.y = f.baseY; f.group.visible = true; });
     this.applyBuild(1);
