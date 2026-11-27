@@ -159,3 +159,9 @@ export function fillEditorial(model) {
       <span>${esc(r.title)}<small>Apartamentul ${esc(a.id)}</small></span></button></li>`).join('');
   }
 }
+
+// the availability panel has no inner scrollbar on desktop; CSS needs its height to know where to pin it
+{
+  const panou = document.querySelector('.panou-tabel');
+  if (panou && 'ResizeObserver' in window) new ResizeObserver(() => panou.style.setProperty('--panou-h', panou.offsetHeight + 'px')).observe(panou);
+}

@@ -366,8 +366,9 @@ body.plimbare #scena { touch-action: none; cursor: grab; }
   .fixare { align-items: center; justify-content: flex-start; padding-left: 40px; padding-right: 40px; }
   .cartus { max-width: 420px; padding: 22px 22px 18px; gap: 14px; }
   .cartus-intro { max-width: 520px; }
-  .etapa-tabel { padding: 0 32px; height: 135vh; }
-  .panou-tabel { position: sticky; top: calc(var(--bar-h) + 16px); margin-left: auto; width: min(640px, 50vw); max-height: calc(100vh - var(--bar-h) - 32px); overflow: auto; overscroll-behavior: contain; }
+  .etapa-tabel { padding: 0 32px 30vh; height: auto; min-height: 135vh; }
+  /* no inner scrollbar: the panel moves with the page until its bottom edge is in view, then stays (--panou-h is set in editorial.js) */
+  .panou-tabel { position: sticky; top: min(calc(var(--bar-h) + 16px), calc(100vh - var(--panou-h, 0px) - 16px)); margin-left: auto; width: min(640px, 50vw); }
   .tabel-wrap { overflow: visible; }
   .filtre { grid-template-columns: repeat(3, auto); justify-content: start; gap: 10px 20px; }
 }
