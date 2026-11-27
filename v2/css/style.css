@@ -51,7 +51,7 @@ code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-siz
 
 /* ---------------------------------------------------------------- canvas */
 #scena { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; display: block; touch-action: pan-y; outline: none; }
-#etichete { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+#etichete { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 /* the canvas exists only for the 3D sections: hidden (and not drawn) behind the editorial ones */
 body:not(.vede-3d) #scena, body:not(.vede-3d) #etichete { visibility: hidden; }
 
